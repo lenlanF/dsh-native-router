@@ -135,7 +135,7 @@ export function createAccountCenter({
              const liveName=publicAccountName(live);
              const livePhone=publicMaskedPhone(live);
              const name=liveName||cached?.name||publicAccountName(account);
-             const maskedPhone=livePhone||publicMaskedPhone(cached);
+             const maskedPhone=['zcode','own_zcode'].includes(account.providerId)?'':livePhone||publicMaskedPhone(cached);
              const profileFromCache=!liveName&&Boolean(cached?.name)||(!name&&!livePhone&&Boolean(maskedPhone));
              // A valid entitlement may expose ONLY remaining units (or only
              // the provisioned/used values). Never discard that official

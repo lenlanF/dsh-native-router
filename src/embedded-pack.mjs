@@ -932,7 +932,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
           typeof rawEnd==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(rawEnd)?
             Date.parse(rawEnd):null;
         const rawPhone=identityMap.get(accountId)?.phone??exact?.phone;
-        const phone=typeof rawPhone==='string'&&/^\d{11}$/.test(rawPhone)
+        const phone=providerId==='zcode'?'':typeof rawPhone==='string'&&/^\d{11}$/.test(rawPhone)
           ?rawPhone.replace(/^(\d{3})\d{4}(\d{4})$/,'$1****$2'):publicMaskedPhone(ownedIdentity);
         const today=new Intl.DateTimeFormat('en-CA',{
           timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'})

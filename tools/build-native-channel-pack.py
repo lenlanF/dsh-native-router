@@ -520,7 +520,7 @@ async function fetchZcodeClaimablePlans(credential,fetchImpl=sanitizingFetch){
   const id = nativeRouterLoginId(credential?.user_id);
   if (!credential?.access_key_id || !credential.secret_access_key || !credential.security_token) return null;
   const nameOf = user => {
-    const name = nativeRouterLoginPublicName(user);
+    const name = nativeRouterLoginPublicName({ ...user, user_id: nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user)) });
     return name && !/::|^urn:|^hw[0-9a-f]{6,}$|^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{16,}$/i.test(name) ? {accountName:name} : null;
   };
   const read = async (url, extra = {}) => {
@@ -541,7 +541,8 @@ async function fetchZcodeClaimablePlans(credential,fetchImpl=sanitizingFetch){
   const profile = await read(CODEARTS_SNAP_ENGINE_URL + "/snap-manager/v1/current/user", SNAP_EXTRA_HEADERS);
   if (profile) {
     const user = profile.data ?? profile;
-    const subject = nativeRouterLoginSubject(user);
+    const subject = nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user));
+    if (nativeRouterLoginSubject(user) === null) return null;
     if (subject === null || (id && subject && subject !== id)) return null;
     if (subject) {
       const name = nameOf(user);
@@ -594,6 +595,23 @@ function nativeRouterLoginPublicName(...sources) {
 }
 function parseCredentialResponse(data) {""",
         'login-safe-public-identity-helper',
+    ))
+    # Only the explicit OAuth user object is an identity source. Never infer a
+    # phone number from the opaque subject, including old persisted credentials.
+    patches.append((
+        'const userId = typeof data.user?.user_id === "string" ? data.user.user_id : typeof data.user?.id === "string" ? data.user.id : void 0;',
+        'const subject = nativeRouterLoginSubject(data.user);\n  const userId = subject === null ? void 0 : nativeRouterLoginId(data.user?.id, subject, data.user?.sub, data.user?.uid) ?? void 0;',
+        'zcode-exact-login-subject',
+    ))
+    patches.append((
+        '        ...phoneFromUserId(loginResult.userId) !== void 0 ? { phone: phoneFromUserId(loginResult.userId) } : {},\n',
+        '',
+        'zcode-no-inferred-login-phone',
+    ))
+    patches.append((
+        'const phone = typeof credential.phone === "string" && credential.phone.trim().length > 0 ? credential.phone.trim() : phoneFromUserId(credential.user_id);',
+        'const phone = void 0;',
+        'zcode-no-unproven-roster-phone',
     ))
     patches.append((
         'const displayName = typeof data.user?.name === "string" && data.user.name.length > 0 ? data.user.name : typeof data.user?.email === "string" && data.user.email.length > 0 ? data.user.email : userId;',
