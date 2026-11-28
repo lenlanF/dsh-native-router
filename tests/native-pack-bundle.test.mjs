@@ -57,14 +57,16 @@ test('CodeArts signed current-user profile recovers missing identity, rejects fo
  const fetcher=async(url,opts)=>{urls.push(url);assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return new Response(JSON.stringify({data:{userId:'member-123',userName:'Example Member'}}))};
  assert.deepEqual(await read(cred,fetcher),{accountName:'Example Member'});
  assert.deepEqual(urls,['https://snap-access.cn-north-4.myhuaweicloud.com/snap-manager/v1/current/user']);
- assert.equal(await read({...cred,user_id:'other-456'},fetcher),null);
+ assert.deepEqual(await read({...cred,user_id:'other-456'},fetcher),{profileDiagnostic:'PROFILE_SUBJECT_CONFLICT'});
  assert.deepEqual(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{id:'member-123',name:'Actual Name'}}))),{accountName:'Actual Name'});
- assert.equal(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{id:'foreign-456',user_id:'member-123',name:'Wrong identity'}}))),null);
- assert.equal(await read(cred,async()=>new Response(JSON.stringify({data:{userName:'Unknown Subject'}}))),null);
- assert.equal(await read(cred,async()=>new Response(JSON.stringify({data:{user_id:'member-123',user_name:'hw123456789012345'}}))),null);
+ assert.deepEqual(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{id:'foreign-456',user_id:'member-123',name:'Wrong identity'}}))),{profileDiagnostic:'PROFILE_SUBJECT_CONFLICT'});
+ assert.deepEqual(await read(cred,async()=>new Response(JSON.stringify({data:{userName:'Unknown Subject'}}))),{profileDiagnostic:'PROFILE_SUBJECT_MISSING'});
+ assert.deepEqual(await read(cred,async()=>new Response(JSON.stringify({data:{user_id:'member-123',user_name:'hw123456789012345'}}))),{profileDiagnostic:'PROFILE_NAME_MISSING'});
  assert.deepEqual(await read(cred,async()=>new Response(JSON.stringify({data:{user:{id:'member-123',nick_name:'Real nickname'}}}))),{accountName:'Real nickname'});
- assert.equal(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{user_id:'member-123',user:{id:'foreign-456',nick_name:'Wrong profile'}}}))),null);
- assert.equal(await read(cred,async()=>new Response(JSON.stringify({code:403,data:{user_id:'member-123',user_name:'Not Authorized'}}))),null);
+ assert.deepEqual(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{user_id:'member-123',user:{id:'foreign-456',nick_name:'Wrong profile'}}}))),{profileDiagnostic:'PROFILE_SUBJECT_CONFLICT'});
+ assert.deepEqual(await read(cred,async()=>new Response(JSON.stringify({code:403,data:{user_id:'member-123',user_name:'Not Authorized'}}))),{profileDiagnostic:'PROFILE_RESPONSE'});
+ assert.deepEqual(await read({...cred,user_id:'member-123'},async()=>new Response('private upstream',{status:403})),{profileDiagnostic:'PROFILE_HTTP_AUTH',profileFallbackDiagnostic:'PROFILE_HTTP_AUTH'});
+ assert.deepEqual(await read({...cred,user_id:'member-123'},async url=>url.includes('iam.myhuaweicloud.com')?new Response(JSON.stringify({user:{id:'member-123',name:'Recovered Member'}})):new Response('',{status:404})),{accountName:'Recovered Member'});
 });
 
 test('CodeArts login retains explicit IAM subject across both response envelopes without accepting conflicts',()=>{

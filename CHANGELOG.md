@@ -1,5 +1,10 @@
 # Change Log
 
+## 1.0.0-rc.170 — 真实身份读取分类与超时预算
+
+- CodeArts 签名个人资料及 IAM 备用读取、ZCode OAuth 资料读取返回固定的失败分类；仅在真实只读鉴权成立时由 Owner inventory 输出允许列表中的匿名诊断。
+- 调整 CodeArts 与 ZCode 账户只读预算以覆盖已存在的官方账户及身份查询上限，避免附加身份查询过早丢失正常账户事实。
+
 ## 1.0.0-rc.169 — CodeArts/ZCode 精确身份解析
 
 - CodeArts 签名个人资料兼容直接 id 字段，并拒绝与已有绑定冲突的主体。

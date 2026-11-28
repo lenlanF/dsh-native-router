@@ -55,6 +55,10 @@ test('inventory reports live gift diagnostics without serializing balances or pr
  assert.equal(a.loomyGiftConfirmed,true);assert.equal(a.dailyQuotaObserved,true);
  assert.equal('giftedBalance' in a,false);assert.equal('loomyDailyGift' in a,false);assert.doesNotMatch(JSON.stringify(r),/SECRET/);
 });
+test('inventory exposes only closed-set live identity diagnostic categories',async()=>{
+ const f=fixture({accountCenter:{list:()=>({accounts:[{id:'one',providerId:'own_demo',runtimeMode:'owned'}]}),driverFor:()=>({refreshAccountStatus:async()=>{}}),refreshReadOnly:async()=>[{state:'ready',authVerified:true,profileDiagnostic:'PROFILE_HTTP_AUTH',profileFallbackDiagnostic:'PRIVATE_FIXTURE'}]}});
+ f.service.start({requestId:id,mode:'inventory',consent:true});const r=await done(f.service);assert.equal(r.accounts[0].profileDiagnostic,'PROFILE_HTTP_AUTH');assert.equal(r.accounts[0].profileFallbackDiagnostic,undefined);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_FIXTURE/);
+});
 test('inventory is serial and redacts personal details; duplicate request is not rerun',async()=>{
  const f=fixture();assert.equal(f.service.start({requestId:id,mode:'inventory',consent:true}).state,'running');
  const r=await done(f.service);assert.equal(r.state,'complete');assert.equal(r.accounts[0].connection,'online');

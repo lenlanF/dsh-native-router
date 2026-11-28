@@ -60007,7 +60007,7 @@ function parseCreditBalance(metrics) {
 }
 async function nativeRouterCodeartsProfile(credential, fetcher = directFetch) {
   const id = nativeRouterLoginId(credential?.user_id);
-  if (!credential?.access_key_id || !credential.secret_access_key || !credential.security_token) return null;
+  if (!credential?.access_key_id || !credential.secret_access_key || !credential.security_token) return {profileDiagnostic:"PROFILE_CREDENTIAL_MISSING"};
   const nameOf = user => {
     const name = nativeRouterLoginPublicName({ ...user, user_id: nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user)) });
     return name && !/::|^urn:|^hw[0-9a-f]{6,}$|^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{16,}$/i.test(name) ? {accountName:name} : null;
@@ -60019,28 +60019,37 @@ async function nativeRouterCodeartsProfile(credential, fetcher = directFetch) {
       const headers = new Headers(Object.fromEntries(signed));
       for (const [key, value] of Object.entries(extra)) headers.set(key, value);
       const res = await fetcher(url, {method:"GET",headers,signal:AbortSignal.timeout(4000),redirect:"error"});
-      if (!res.ok) return null;
-      const doc = await res.json();
-      if (!doc || typeof doc !== "object" || (doc.code !== undefined && ![0,200,"0","200"].includes(doc.code)) || doc.error_code) return null;
-      return doc;
-    } catch { return null; }
+      if (!res.ok) return {problem:res.status === 401 || res.status === 403 ? "PROFILE_HTTP_AUTH" : res.status === 429 ? "PROFILE_HTTP_LIMIT" : res.status === 404 ? "PROFILE_HTTP_ENDPOINT" : "PROFILE_HTTP"};
+      let doc; try { doc = await res.json(); } catch { return {problem:"PROFILE_RESPONSE"}; }
+      if (!doc || typeof doc !== "object" || Array.isArray(doc) || (doc.code !== undefined && ![0,200,"0","200"].includes(doc.code)) || doc.error_code) return {problem:"PROFILE_RESPONSE"};
+      return {doc};
+    } catch { return {problem:"PROFILE_TRANSPORT"}; }
   };
   // Reference: magpie-community/plugins packages/codearts, MIT, current/user.
   // Use the current authorized account's signed self endpoint, not a guessed IAM ID.
   const profile = await read(CODEARTS_SNAP_ENGINE_URL + "/snap-manager/v1/current/user", SNAP_EXTRA_HEADERS);
-  if (profile) {
-    const user = profile.data ?? profile;
-    const subject = nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user));
-    if (nativeRouterLoginSubject(user) === null) return null;
-    if (subject === null || (id && subject && subject !== id)) return null;
+  let problem = profile.problem;
+  if (profile.doc) {
+    const user = profile.doc.data ?? profile.doc;
+    const nested = nativeRouterLoginSubject(user);
+    const subject = nativeRouterLoginId(user?.id, nested);
+    if (nested === null || subject === null || (id && subject && subject !== id)) return {profileDiagnostic:"PROFILE_SUBJECT_CONFLICT"};
     if (subject) {
       const name = nameOf(user);
       if (name) return name;
-    }
+      problem = "PROFILE_NAME_MISSING";
+    } else problem = "PROFILE_SUBJECT_MISSING";
   }
-  if (!id) return null;
-  const data = await read("https://iam.myhuaweicloud.com/v3/users/" + encodeURIComponent(id));
-  return data?.user?.id === id ? nameOf(data.user) : null;
+  if (!id) return {profileDiagnostic:problem ?? "PROFILE_UNAVAILABLE"};
+  const fallback = await read("https://iam.myhuaweicloud.com/v3/users/" + encodeURIComponent(id));
+  const user = fallback.doc?.user;
+  const fallbackSubject = nativeRouterLoginSubject(user);
+  if (user?.id === id && fallbackSubject !== null && (!fallbackSubject || fallbackSubject === id)) {
+    const name = nameOf(user);
+    if (name) return name;
+  }
+  const fallbackProblem = fallback.problem ?? (!user?.id ? "PROFILE_SUBJECT_MISSING" : user.id !== id || fallbackSubject === null || (fallbackSubject && fallbackSubject !== id) ? "PROFILE_SUBJECT_CONFLICT" : "PROFILE_NAME_MISSING");
+  return {profileDiagnostic:problem ?? "PROFILE_UNAVAILABLE",profileFallbackDiagnostic:fallbackProblem};
 }
 async function fetchCodeArtsAccountInfoDetailed(credential, fetcher = directFetch, renew) {
   const url = `${CODEARTS_SNAP_ENGINE_URL}${CODEARTS_PACKAGE_INFO_PATH}`;
