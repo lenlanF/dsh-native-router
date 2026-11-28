@@ -2,6 +2,13 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.171 LOOMY-01 / RELEASE
+
+- rc.170 PR #104 CI #371通过，main c7b6b39；已实际使用桌面自带 `dsh plugin --profile desktop update dsh-native-router --depth 0 --reporter=append-only` 成功更新，应用菜单“退出”正常结束并重启桌面程序，真实inventory返回rc170新增诊断证明加载。未修改其他插件或豁免。另有其他插件版本兼容警告，不属于本项目。CodeArts真实在线、11/11费率最低0.07、赠送及普通积分存在、PROFILE_NAME_MISSING；ZCode真实在线、2目录无明确费率、无已确认免费计划、PROFILE_SUBJECT_MISSING。
+- 本轮rc170后台11/12近期在线、1条旧在线、0过期，11/11近期余额、6/6额度观察；新日3签到成功。Loomy新日Owner inventory已验证在线、身份、余额、赠送钱包为正、10模型中6明确费率最低0.5、无零倍率；每日额度组合仍缺失，giftRoutingReady=false。临时授权已撤销，无新领取或推理。
+- 官方积分指南 https://loomy.xunfei.cn/docs/user-guide/credits 明确每日签到积分当日有效、领取额以卡片为准。修复现有赠送钱包未记录日界线、验收错误固定2000阈值、缺失日期误认可领；北京时间日界线按既有渠道周期，跨日请求采用读取起始时间，明确旧日期不确认新日钱包，日期未知不发送签到请求。正余额不证明新到账。99原生补丁重建，专项144/144、全量973/973。
+- 下一步：完成全量及CI，官方更新/正常重启后验收日界线与资格。Loomy仍须独立官方到账回执；CodeArts/ZCode名称证据及赠送专用消费仍未结案。
+
 ## rc.170 ID-01 / ID-02 / RELEASE
 
 - rc.169 PR #103 CI #368成功，main e04642c，实际安装rc.169。本轮12/12近期鉴权、10/11近期余额、6/6额度观测；跨日后3条当日签到成功。实际Owner inventory CodeArts 1账号本次unavailable，历史余额可读、11目录费率未确认；ZCode 1账号在线、余额可读、2目录费率未知、无确认免费计划；两者真实名称未恢复。临时授权已撤销。不重复请求Loomy旧日缺字段接口。

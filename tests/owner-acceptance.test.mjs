@@ -48,7 +48,7 @@ test('owner audit preserves bounded channel issues and native progress without u
 test('inventory reports live gift diagnostics without serializing balances or private profile',async()=>{
  const f=fixture({accountCenter:{
    driverFor:()=>({refreshAccountStatus:async()=>{}}),
-   refreshReadOnly:async()=>[{state:'ready',authVerified:true,balanceState:'available',zcodeStatusObserved:true,zcodeBalanceObserved:true,zcodePlanBuckets:1,zcodeFlashBuckets:1,zcodePreviewStartPlans:2,giftedBalance:99,loomyDailyGift:5000,dailyQuotaEvidence:{quota:5000,balance:5000,consumed:0},private:'SECRET'}]
+   refreshReadOnly:async()=>[{state:'ready',authVerified:true,balanceState:'available',zcodeStatusObserved:true,zcodeBalanceObserved:true,zcodePlanBuckets:1,zcodeFlashBuckets:1,zcodePreviewStartPlans:2,giftedBalance:99,loomyDailyGift:125,dailyQuotaEvidence:{quota:5000,balance:5000,consumed:0},private:'SECRET'}]
  }});
  f.service.start({requestId:id,mode:'inventory',consent:true});const r=await done(f.service),a=r.accounts[0];
  assert.equal(a.zcodePlanBuckets,1);assert.equal(a.zcodePreviewStartPlans,2);assert.equal(a.zcodeGiftConfirmed,false);

@@ -4,8 +4,8 @@
   "originalFile": "pack.js",
   "originalSha256": "5b933808951453cab76227e68cea480c6321e746e152f9e78963d5562faceb27",
   "generatedFile": "pack-native.js",
-  "generatedBytes": 3055543,
-  "generatedSha256": "2699bc224056c789275e568b3d27b1b8af3d25dc647acc47add342b95e18fb3e",
+  "generatedBytes": 3055849,
+  "generatedSha256": "00d4042430cb340d33a441338d30a4f1f43681b78070ba177002344d1c608d25",
   "patches": [
     "private-settings-namespace",
     "private-profile-subdirectory",
@@ -73,6 +73,7 @@
     "loomy-strict-daily-quota-evidence",
     "loomy-strict-wallet-reconciliation",
     "loomy-wallet-daily-evidence",
+    "loomy-explicit-cycle-eligibility",
     "loomy-status-daily-evidence",
     "loomy-first-login-official-receipt",
     "loomy-already-initialized-receipt",

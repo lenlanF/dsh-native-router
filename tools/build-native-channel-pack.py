@@ -685,8 +685,16 @@ async function fetchLoomyCreditDetail(credential, product, fetcher = sanitizingF
         'loomy-wallet-daily-evidence',
     ))
     patches.append((
+        'const claimedToday = cycle.length > 0 && cycle.startsWith(today);',
+        '''const day = /^\\d{4}-\\d{2}-\\d{2}(?:$|T| )/.test(cycle) ? cycle.slice(0,10) : "";
+  const parsed = day ? Date.parse(day + "T00:00:00Z") : NaN;
+  const knownCycle = Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0,10) === day && day <= today;
+  const claimedToday = knownCycle ? day === today : null;''',
+        'loomy-explicit-cycle-eligibility',
+    ))
+    patches.append((
         'claimable: !claimedToday,\n    dailyCycleDate: cycle',
-        'claimable: !claimedToday,\n    dailyQuotaEvidence: detail.dailyQuotaEvidence,\n    dailyCycleDate: cycle',
+        'claimable: claimedToday === false ? true : claimedToday === true ? false : void 0,\n    dailyQuotaEvidence: detail.dailyQuotaEvidence,\n    dailyCycleDate: cycle',
         'loomy-status-daily-evidence',
     ))
     patches.append((

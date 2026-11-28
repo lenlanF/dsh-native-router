@@ -59416,12 +59416,15 @@ async function fetchLoomyCheckinStatus(credential, product, fetcher = sanitizing
   const utc8 = new Date(Date.now() + 8 * 36e5);
   const today = utc8.getUTCFullYear() + "-" + String(utc8.getUTCMonth() + 1).padStart(2, "0") + "-" + String(utc8.getUTCDate()).padStart(2, "0");
   const cycle = typeof detail.dailyCycleDate === "string" ? detail.dailyCycleDate : "";
-  const claimedToday = cycle.length > 0 && cycle.startsWith(today);
+  const day = /^\d{4}-\d{2}-\d{2}(?:$|T| )/.test(cycle) ? cycle.slice(0,10) : "";
+  const parsed = day ? Date.parse(day + "T00:00:00Z") : NaN;
+  const knownCycle = Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0,10) === day && day <= today;
+  const claimedToday = knownCycle ? day === today : null;
   return {
     active: true,
     todayCheckedIn: claimedToday,
     todayCredit: claimedToday ? detail.daily : 0,
-    claimable: !claimedToday,
+    claimable: claimedToday === false ? true : claimedToday === true ? false : void 0,
     dailyQuotaEvidence: detail.dailyQuotaEvidence,
     dailyCycleDate: cycle
   };
