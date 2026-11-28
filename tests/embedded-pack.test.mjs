@@ -603,7 +603,7 @@ test('independent source read-only identity and credit APIs provide usernames, Z
  assert.equal(loomyLive.accounts[0].todayCheckedIn,true,
    'confirmed same-day checkin history is stronger than an incomplete today false');
  const masked=await bridge.readSourceStatuses('zcode');
- assert.equal(masked.accounts[0].maskedPhone,'138****5678');
+ assert.equal(masked.accounts[0].maskedPhone,undefined,'legacy unproven ZCode phone must not be displayed');
  bridge.dispose();
 });
 test('owned source account roster uses trusted login accountName if nickname is only a generated pool ID',async()=>{

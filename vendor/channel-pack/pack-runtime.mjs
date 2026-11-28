@@ -56021,13 +56021,6 @@ var LoomyBalanceSelector = class {
     return errors.length > 0 ? { kind: "unknown", errors } : { kind: "exhausted" };
   }
 };
-var PHONE_RE = /^1[3-9]\d{9}$/;
-function phoneFromUserId(userId) {
-  if (typeof userId !== "string" || userId.length < 11) return void 0;
-  const head = userId.slice(0, 11);
-  if (!PHONE_RE.test(head)) return void 0;
-  return `${head.slice(0, 3)}****${head.slice(-4)}`;
-}
 var ZCODE_APP_VERSION_FALLBACK = "3.14.3";
 function isUsableZcodeCredential(value) {
   if (typeof value !== "object" || value === null) return false;
@@ -57933,7 +57926,8 @@ async function pollZcodeLogin(flow, fetchImpl = sanitizingFetch, appVersion = "3
   };
   const bigmodelAccessToken = pickToken2(data.bigmodel);
   const zaiAccessToken = pickToken2(data.zai);
-  const userId = typeof data.user?.user_id === "string" ? data.user.user_id : typeof data.user?.id === "string" ? data.user.id : void 0;
+  const subject = nativeRouterLoginSubject(data.user);
+  const userId = subject === null ? void 0 : nativeRouterLoginId(data.user?.id, subject, data.user?.sub, data.user?.uid) ?? void 0;
   if (zcodeJwt === void 0 || userId === void 0) {
     return { kind: "failed", message: "\u8F6E\u8BE2\u54CD\u5E94\u7F3A\u5173\u952E\u5B57\u6BB5\uFF08token / user_id\uFF09" };
   }
@@ -58974,7 +58968,6 @@ var ZcodeAuth = class extends Service {
          * 但内存对象里会带着，徒增困惑）。
          */
         ...loginResult.displayName.length > 0 ? { account_name: loginResult.displayName } : {},
-        ...phoneFromUserId(loginResult.userId) !== void 0 ? { phone: phoneFromUserId(loginResult.userId) } : {},
         app_version: options.appVersion ?? this.product.appVersionFallback,
         source: "plugin"
       };
@@ -63813,7 +63806,7 @@ async function nativeRouterCodeartsProfile(credential, fetcher = directFetch) {
   const id = nativeRouterLoginId(credential?.user_id);
   if (!credential?.access_key_id || !credential.secret_access_key || !credential.security_token) return null;
   const nameOf = (user) => {
-    const name2 = nativeRouterLoginPublicName(user);
+    const name2 = nativeRouterLoginPublicName({ ...user, user_id: nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user)) });
     return name2 && !/::|^urn:|^hw[0-9a-f]{6,}$|^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{16,}$/i.test(name2) ? { accountName: name2 } : null;
   };
   const read = async (url, extra2 = {}) => {
@@ -63834,7 +63827,8 @@ async function nativeRouterCodeartsProfile(credential, fetcher = directFetch) {
   const profile = await read(CODEARTS_SNAP_ENGINE_URL + "/snap-manager/v1/current/user", SNAP_EXTRA_HEADERS);
   if (profile) {
     const user = profile.data ?? profile;
-    const subject = nativeRouterLoginSubject(user);
+    const subject = nativeRouterLoginId(user?.id, nativeRouterLoginSubject(user));
+    if (nativeRouterLoginSubject(user) === null) return null;
     if (subject === null || id && subject && subject !== id) return null;
     if (subject) {
       const name2 = nameOf(user);
@@ -66683,7 +66677,7 @@ function registerChannelPackEndpoints(ctx, pool, codearts, buddy, workbuddy, lob
         }
         const credential = JSON.parse(resolved.value);
         const accountName = typeof credential.account_name === "string" && credential.account_name.trim().length > 0 ? credential.account_name.trim() : typeof credential.account_label === "string" && credential.account_label.trim().length > 0 && !/^id:/.test(credential.account_label) && !/^设备/.test(credential.account_label) ? credential.account_label.trim() : void 0;
-        const phone = typeof credential.phone === "string" && credential.phone.trim().length > 0 ? credential.phone.trim() : phoneFromUserId(credential.user_id);
+        const phone = void 0;
         out.push({
           ...account,
           ...accountName !== void 0 ? { accountName } : {},

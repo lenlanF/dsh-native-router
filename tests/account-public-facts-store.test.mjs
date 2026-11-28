@@ -11,6 +11,16 @@ const base=process.platform==='win32'?'E:\\Temp':tmpdir();
 const setup=()=>{mkdirSync(base,{recursive:true});return mkdtempSync(join(base,'dsh-public-facts-'))};
 const account={id:'acct_demo',providerId:'own_lingxi',
  credentialRef:'driver:own_lingxi:acct_demo',enabled:true};
+test('ZCode legacy masked phone is not exposed through cached account details',()=>{
+ const dir=setup();try{
+  const a={...account,providerId:'own_zcode',credentialRef:'driver:own_zcode:acct_demo'};
+  const cfg=normalizeConfig({providers:[{id:a.providerId,name:'ZCode',protocol:'native-channel',enabled:true}],accounts:[a]});
+  const now=()=>Date.parse('2026-11-28T04:00:00Z'),store=createPublicAccountFactsStore({path:join(dir,'facts.json'),now});
+  store.observe(a,{nickname:'Actual member',maskedPhone:'138****5678',balance:20,balanceUnit:'token',balanceCheckedAt:now()});
+  const center=createAccountCenter({configStore:{get:()=>cfg,replace:()=>{}},publicFactsStore:store,drivers:new Map([[a.providerId,{accountSnapshot:()=>({})}]]),now});
+  try{const row=center.list().accounts[0];assert.equal(row.maskedPhone,undefined);assert.equal(row.nickname,'Actual member');assert.equal(row.balance,20)}finally{center.stop()}
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
 test('transient public facts write failure recovers without discarding latest observations',()=>{
  const dir=setup();try{
   let clock=Date.parse('2026-11-23T04:00:00Z');const path=join(dir,'facts.json');

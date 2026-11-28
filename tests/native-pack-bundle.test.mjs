@@ -58,6 +58,8 @@ test('CodeArts signed current-user profile recovers missing identity, rejects fo
  assert.deepEqual(await read(cred,fetcher),{accountName:'Example Member'});
  assert.deepEqual(urls,['https://snap-access.cn-north-4.myhuaweicloud.com/snap-manager/v1/current/user']);
  assert.equal(await read({...cred,user_id:'other-456'},fetcher),null);
+ assert.deepEqual(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{id:'member-123',name:'Actual Name'}}))),{accountName:'Actual Name'});
+ assert.equal(await read({...cred,user_id:'member-123'},async()=>new Response(JSON.stringify({data:{id:'foreign-456',user_id:'member-123',name:'Wrong identity'}}))),null);
  assert.equal(await read(cred,async()=>new Response(JSON.stringify({data:{userName:'Unknown Subject'}}))),null);
  assert.equal(await read(cred,async()=>new Response(JSON.stringify({data:{user_id:'member-123',user_name:'hw123456789012345'}}))),null);
  assert.deepEqual(await read(cred,async()=>new Response(JSON.stringify({data:{user:{id:'member-123',nick_name:'Real nickname'}}}))),{accountName:'Real nickname'});
@@ -82,6 +84,17 @@ test('CodeArts login retains explicit IAM subject across both response envelopes
  assert.equal(c.user_id,'');assert.equal(c.user_name,'');
 });
 
+test('ZCode login reads exact explicit subject aliases and never derives a phone',async()=>{
+ const source=file('vendor/channel-pack/pack-native.js').toString('utf8');
+ const a=source.indexOf('function nativeRouterLoginId('),b=source.indexOf('function parseCredentialResponse(',a);
+ const start=source.indexOf('async function pollZcodeLogin('),end=source.indexOf('async function runZcodeLogin(',start);
+ const poll=new Function('sanitizingFetch','zcodeOauthCliPollUrl','ZCODE_ORIGIN',source.slice(a,b)+source.slice(start,end)+'\nreturn pollZcodeLogin;')(undefined,()=> 'https://example.invalid/poll','https://example.invalid');
+ const read=user=>poll({flowId:'fixture',flowSecret:'fixture'},async()=>new Response(JSON.stringify({code:0,data:{status:'ready',token:'fixture',zai:{access_token:'fixture'},user}})));
+ assert.equal((await read({user_id:'',id:'member-123',name:'Actual member'})).result.userId,'member-123');
+ assert.equal((await read({user_id:'member-123',id:'foreign-456'})).kind,'failed');
+ assert.equal((await read({id:'member-123',sub:'foreign-456'})).kind,'failed');
+ assert.doesNotMatch(source,/phoneFromUserId\(loginResult.userId\)|phoneFromUserId\(credential.user_id\)/);
+});
 test('the DSH-native bundle is deterministically derived from unchanged pinned MIT source',()=>{
  const source=json('vendor/channel-pack/SOURCE_RECEIPT.json');
  const native=json('vendor/channel-pack/NATIVE_BUILD_RECEIPT.json');
@@ -101,7 +114,7 @@ test('the DSH-native bundle is deterministically derived from unchanged pinned M
   const crlf=Buffer.from(original.toString('utf8').replace(/\n/g,'\r\n'),'utf8');
   assert.equal(sha(canonicalText(crlf)),sha(original));
  assert.equal(sha(bundled),native.generatedSha256);
-    assert.equal(native.patches.length,95);assert.ok(native.patches.includes('codearts-retain-official-plan-facts'));assert.ok(native.patches.includes('lobster-official-action-eligibility'));assert.ok(native.patches.includes('loomy-strict-daily-quota-evidence'));assert.ok(native.patches.includes('trae-explicit-official-daily-booleans'));assert.ok(native.patches.includes('loomy-sms-sender-requires-existing-owned-account'));
+    assert.equal(native.patches.length,98);assert.ok(native.patches.includes('codearts-retain-official-plan-facts'));assert.ok(native.patches.includes('lobster-official-action-eligibility'));assert.ok(native.patches.includes('loomy-strict-daily-quota-evidence'));assert.ok(native.patches.includes('trae-explicit-official-daily-booleans'));assert.ok(native.patches.includes('loomy-sms-sender-requires-existing-owned-account'));
     for(const patch of ['lobster-official-status-renewal','lobster-renewal-cooldown','lobster-wire-official-read-renewal'])assert.ok(native.patches.includes(patch));
     assert.ok(native.patches.includes('loomy-sms-submit-refuses-cross-provider-credential-overwrite'));
    assert.ok(native.patches.includes('codearts-exact-official-credit-ratio'));
