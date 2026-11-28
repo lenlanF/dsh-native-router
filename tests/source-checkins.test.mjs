@@ -416,9 +416,9 @@ test('Loomy accepted daily initialization is reconciled read-only on repeated ma
 });
 test('Loomy accepted quota receipt survives restart and reconciles a later same-day wallet without another POST',async()=>{
  const receipt={quota:500,balance:420,consumed:80,alreadyProcessed:true};
- let wallet=null;
+ let wallet=null,checked=false;
  const make=()=>fixture({enabled:false,rows:[row('loomy','acct-1')],handler:async()=>({state:'pending_confirmation',accepted:true,diagnosticCode:'LOOMY_WALLET_UNCONFIRMED',dailyInitialization:receipt,dailyInitializationDay:'2026-11-17'}),
-  statusQuery:async()=>({state:'ready',accounts:[{accountId:'acct-1',todayCheckedIn:null,active:true,authVerified:true,dailyQuotaEvidence:wallet,dailyCycleDate:'2026-11-17'}]})});
+  statusQuery:async()=>({state:'ready',accounts:[{accountId:'acct-1',todayCheckedIn:checked,active:true,authVerified:true,dailyQuotaEvidence:wallet,dailyCycleDate:'2026-11-17'}]})});
  const id=sourceAccountOpaqueId('loomy','acct-1'),h=make();
  try{
   await h.center.refreshSources();
@@ -427,12 +427,16 @@ test('Loomy accepted quota receipt survives restart and reconciles a later same-
  }finally{h.center.stop()}
  const restart=make();restart.records.push(...structuredClone(h.records));
  try{
-  wallet={quota:500,balance:450,consumed:50};
+  checked=true;wallet={quota:500,balance:450,consumed:50};
   await restart.center.refreshSources({force:true});assert.equal(restart.records.at(-1).state,'pending_confirmation');
+  assert.equal(restart.center.sourceSnapshot().find(r=>r.id===id).dailyReceiptDiagnostic,'LOOMY_QUOTA_MISMATCH');
+  assert.notEqual(restart.center.sourceSnapshot().find(r=>r.id===id).checkinState,'success');
+  assert.equal((await restart.center.run(id)).record.state,'pending_confirmation');assert.equal(restart.calls.length,0);
   const original=restart.records.at(-1).dailyInitializationBinding;
   restart.records.at(-1).dailyInitializationBinding='wrong-binding';
   wallet={quota:500,balance:400,consumed:100};
   await restart.center.refreshSources({force:true});assert.equal(restart.records.at(-1).state,'pending_confirmation');
+  assert.equal(restart.center.sourceSnapshot().find(r=>r.id===id).dailyReceiptDiagnostic,'LOOMY_BINDING_MISMATCH');
   restart.records.at(-1).dailyInitializationBinding=original;
   wallet={quota:500,balance:400,consumed:100};
   await restart.center.refreshSources({force:true});

@@ -1,6 +1,7 @@
 // Owner-authenticated, in-process acceptance jobs. No external service,
 // foreground window, persisted config edits, or raw account data in reports.
 import {hostRouteProof,ownedFreeRouteProof} from './owner-live-smoke.mjs';
+import {safeCheckinDiagnostic} from './public-diagnostics.mjs';
 const modes=new Set(['inventory','catalog','free-models','channel-activity','all-channel-activity','autofree-audit','owned-autofree-audit','owned-autofree-route','host-route','activity-reconcile']);
 const channelKey=id=>String(id||'').replace(/^own_/,'');
 const channelPattern=/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
@@ -85,6 +86,16 @@ export function createOwnerAcceptance({configStore,accountCenter,checkinCenter,o
      const confirmed=before.filter(([id])=>ids.has(id)&&after.get(id)?.state==='success').length;
      const pending=before.filter(([id])=>ids.has(id)&&after.get(id)?.state==='pending_confirmation').length;
      report.reconciliation={pendingBefore:before.length,confirmed,pending,unresolved:before.length-confirmed-pending};
+     if(report.channel==='loomy'&&pending>0){
+      const reasons={};const rows=checkinCenter.sourceSnapshot?.()??[];
+      for(const [id] of before){
+       if(!ids.has(id)||after.get(id)?.state!=='pending_confirmation')continue;
+       const row=rows.find(r=>r.id===id&&r.enabled===true&&channelKey(r.providerId)==='loomy');
+       const code=safeCheckinDiagnostic(row?.dailyReceiptDiagnostic)||'LOOMY_STATUS_UNAVAILABLE';
+       reasons[code]=(reasons[code]??0)+1;
+      }
+      report.reconciliation.diagnostics=reasons;
+     }
     }else if(report.mode==='channel-activity'||report.mode==='all-channel-activity'){
      const keys=['attempted','confirmedSignins','newlyCreditedRewards','pendingAccounts','failedAccounts','noTaskAccounts','clientRequiredAccounts'];
      const selected=report.mode==='channel-activity'?[report.channel]:job.channels;

@@ -108,6 +108,13 @@ test('Loomy receipt reconciliation forces only selected read and reports anonymo
  assert.equal(service.start({requestId:id,mode:'activity-reconcile',channel:'loomy',consent:true}).state,'complete');assert.equal(reads,1);
 });
 
+test('Loomy pending receipt reports only allowlisted aggregate diagnostics',async()=>{
+ const day='2026-11-26',row={id:'private-row',providerId:'loomy',enabled:true,sourceAccount:true,dailyReceiptDiagnostic:'LOOMY_V2_QUOTA_FIELDS'};
+ const history=[{date:day,accountId:row.id,providerId:'loomy',state:'pending_confirmation'}];
+ const service=createOwnerAcceptance({configStore:{get:()=>({providers:[],accounts:[]})},accountCenter:{list:()=>({accounts:[]})},checkinCenter:{snapshot:()=>({accounts:[row]}),sourceSnapshot:()=>[row],store:{all:()=>history},refreshSources:async()=>{},runActivityChannel:async()=>{throw Error('must not claim')}},now:()=>Date.parse(day+'T04:00:00Z')});
+ service.start({requestId:id,mode:'activity-reconcile',channel:'loomy',consent:true});const report=await done(service);
+ assert.deepEqual(report.reconciliation.diagnostics,{LOOMY_V2_QUOTA_FIELDS:1});assert.doesNotMatch(JSON.stringify(report),/private-row/);
+});
 test('Raccoon receipt-only owner mode performs only selected status read',async()=>{
  const day='2026-11-26',rows=[{id:'private-row',providerId:'raccoon',enabled:true,sourceAccount:true}];
  const history=[{date:day,accountId:rows[0].id,providerId:'raccoon',state:'pending_confirmation'}];let reads=0;

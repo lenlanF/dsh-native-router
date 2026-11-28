@@ -65,9 +65,16 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
   }
   const bindingFor=row=>boundAccount(row)?.credentialRef??null;
   const dailyBinding=row=>createHash('sha256').update(JSON.stringify([row.providerId,row.id,row.sourceAccountId,bindingFor(row)])).digest('hex');
-  const dailyConfirmed=(row,receipt,status)=>row.providerId==='loomy'&&receipt?.state==='pending_confirmation'
-    &&receipt.date===today()&&receipt.dailyInitializationBinding===dailyBinding(row)
-    &&status?.authVerified===true&&loomyDailyConfirmation(receipt.dailyInitialization,status,today())===null;
+  const dailyProblem=(row,receipt,status)=>{
+    if(!loomyDailyReceipt(receipt?.dailyInitialization))return 'LOOMY_RECEIPT_MISSING';
+    if(receipt.date!==today())return 'LOOMY_DAY_MISMATCH';
+    if(receipt.dailyInitializationBinding!==dailyBinding(row))return 'LOOMY_BINDING_MISMATCH';
+    if(status?.authVerified!==true)return 'LOOMY_STATUS_UNAVAILABLE';
+    const problem=loomyDailyConfirmation(receipt.dailyInitialization,status,today());
+    return problem==='LOOMY_WALLET_UNCONFIRMED'?(safeCheckinDiagnostic(status.dailyDiagnostic)||problem):problem;
+  };
+  const dailyConfirmed=(row,receipt,status)=>row.providerId==='loomy'&&receipt?.state==='pending_confirmation'&&dailyProblem(row,receipt,status)===null;
+  const loomyReceiptPending=(row,receipt)=>row.providerId==='loomy'&&receipt?.state==='pending_confirmation'&&!!receipt.dailyInitialization;
   const dailySuccess=(row)=>({date:today(),accountId:row.id,providerId:row.providerId,
     state:'success',message:'官方每日额度初始化回执与钱包回查一致（非永久积分新增）',
     dailyQuotaInitialized:true,at:now(),source:'status'});
@@ -232,6 +239,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
               ...(entry.noClaimablePlans===true?{noClaimablePlans:true}:{}),
               ...(row.providerId==='loomy'&&entry.authVerified===true&&loomyDailyQuota(entry.dailyQuotaEvidence)
                 ?{dailyQuotaEvidence:loomyDailyQuota(entry.dailyQuotaEvidence),dailyCycleDate:typeof entry.dailyCycleDate==='string'?entry.dailyCycleDate.slice(0,10):''}:{}),
+              ...(row.providerId==='loomy'&&safeCheckinDiagnostic(entry.dailyDiagnostic)?{dailyDiagnostic:entry.dailyDiagnostic}:{}),
               ...(row.providerId==='loomy'&&Array.isArray(entry.benefits)?{
                 benefits:loomyBenefits(entry)}:{}),
                ...(row.providerId==='raccoon'&&typeof entry.loginRewardPending==='boolean'
@@ -263,7 +271,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
            // Close an existing daily pending record using fresh official
            // confirmation, never create a claim or conflate Raccoon login gifts.
            if(entry.authVerified===true&&entry.todayCheckedIn===true&&supported.has(row.providerId)
-              &&(row.providerId!=='raccoon'||raccoonDailyBill(entry))&&!pending.has(row.id)&&!store.blocked
+              &&(row.providerId!=='raccoon'||raccoonDailyBill(entry))&&!loomyReceiptPending(row,latest(row.id))&&!pending.has(row.id)&&!store.blocked
              &&latest(row.id)?.state==='pending_confirmation'
              &&!history(row.id).some(x=>x.state==='success')){
              try{store.append({date:today(),accountId:row.id,providerId:row.providerId,
@@ -329,7 +337,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
    const loomySummary=row.providerId==='loomy'&&activityStore?
      activityStore.summary(loomyAccount(row)):null;
       const confirmedFromHistory=history(row.id).some(x=>x.state==='success');
-      const confirmedUpstream=verified?.day===today()&&verified.todayCheckedIn===true;
+      const confirmedUpstream=verified?.day===today()&&verified.todayCheckedIn===true&&!loomyReceiptPending(row,recent);
       const confirmed=confirmedFromHistory||confirmedUpstream;
       const oldPending=expiredCheckinConfirmation(recent,now());
       // "active" in provider credits.status often means a credit plan, not
@@ -370,6 +378,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
       ...(report?.active===false?{activityActive:false}:
         report?.active===true?{activityActive:true}:{}),
       checkinState:accountState,checkinAt:report?.checkedAt??recent?.at??null,
+      ...(loomyReceiptPending(row,recent)&&!confirmedFromHistory?{dailyReceiptDiagnostic:dailyProblem(row,recent,report)??'LOOMY_STATUS_UNAVAILABLE'}:{}),
       ...(Number.isFinite(report?.activityRewardAmount)&&report.activityRewardAmount>=0
         &&typeof report.activityRewardUnit==='string'?{
           activityRewardAmount:report.activityRewardAmount,
@@ -412,7 +421,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
     const pendingRaccoonLogin=row.providerId==='raccoon'
       &&statusCache.get(id)?.loginRewardPending===true&&!raccoonReceipt(row);
     if(!pendingRaccoonLogin&&(successfulHistory||statusCache.get(id)?.day===today()&&
-      statusCache.get(id)?.todayCheckedIn===true))
+      statusCache.get(id)?.todayCheckedIn===true&&!loomyReceiptPending(row,previous)))
      return {alreadyConfirmed:true,record:successfulHistory??{
        date:today(),accountId:id,providerId:row.providerId,state:'success',
        message:'来源服务已确认今日签到',at:now(),source:'status'},
@@ -444,7 +453,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
       assertAuthorized();
       const observed=statusCache.get(id);
       // A readback without authenticated status cannot close a pending receipt.
-      if(observed!==priorObservation&&observed?.day===today()&&observed?.authVerified===true&&observed?.todayCheckedIn===true){
+      if(observed!==priorObservation&&observed?.day===today()&&observed?.authVerified===true&&observed?.todayCheckedIn===true&&!loomyReceiptPending(row,previous)){
         const record=store.append({date:today(),accountId:id,providerId:row.providerId,
           state:'success',message:publicCheckinMessage('success'),at:now(),source:'status'});
         return {alreadyConfirmed:true,record,activities:await runFreeActivities(id,{source})};
@@ -484,7 +493,7 @@ export function createSourceCheckinCenter({sourcePack,configStore,store,now=()=>
         await refresh({force:true,onlyProviderId:row.providerId});
         const observed=statusCache.get(id);
         const current=observed!==priorObservation&&observed?.day===today()&&observed?.authVerified===true;
-         if(current&&observed.todayCheckedIn===true&&(row.providerId!=='raccoon'||raccoonDailyBill(observed))){
+         if(current&&observed.todayCheckedIn===true&&(row.providerId!=='raccoon'||raccoonDailyBill(observed))&&!(row.providerId==='loomy'&&reply.dailyInitialization)){
           state='success';message='上游签到状态已回查确认';
         }else if(current&&row.providerId==='loomy'&&reply.dailyInitializationDay===today()
           &&loomyDailyConfirmation(reply.dailyInitialization,observed,today())===null){
