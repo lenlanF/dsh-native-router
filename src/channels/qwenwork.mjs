@@ -128,9 +128,10 @@ export function createQwenWorkDriver({vault,fetchImpl=fetch,now=()=>Date.now(),
   const match=REF.exec(String(account?.credentialRef??''));
   if(account?.providerId!==QWENWORK_ID||!match||match[1]!==account?.id||!runtimeReady())
    throw err('CREDENTIAL');
-  let raw;try{raw=await vault.resolve(KEY(account.id))}catch{throw err('CREDENTIAL')}
+  let raw;try{raw=await vault.resolve(KEY(account.id))}catch{throw err('CREDENTIALS_UNAVAILABLE')}
   const text=typeof raw==='string'?raw:raw?.value;
-  let value;try{value=JSON.parse(text)}catch{throw err('CREDENTIAL')}
+  let value;try{value=JSON.parse(text)}catch{throw err('CREDENTIALS_UNAVAILABLE')}
+  if(!value||typeof value!=='object'||Array.isArray(value))throw err('CREDENTIALS_UNAVAILABLE');
    if(!value||!safeToken(value.token)||
      idFor(remoteUid(value.user),value.user?.organization_id??'')!==account.id||
     !ID.test(value.loginDeviceId??''))throw err('CREDENTIAL');
@@ -235,7 +236,7 @@ export function createQwenWorkDriver({vault,fetchImpl=fetch,now=()=>Date.now(),
       balance:remote.balance,balanceUnit:remote.balanceUnit,
       balanceState:'available',balanceCheckedAt:now()}:{balanceState:'not_returned'})});
    return {state:'online',message:'千问办公自有账号已通过官方账号上下文鉴权，模型回复须另行完整验收'};
-  }catch(e){return {state:e?.code==='CREDENTIAL'?'expired':'error',
+  }catch(e){return {state:e?.code==='CREDENTIALS_UNAVAILABLE'?'pending':e?.code==='CREDENTIAL'?'expired':'error',
     message:'千问办公自有身份未确认，登录目录不视为成功'};}
  }
  async function listModels({account,signal}={}){

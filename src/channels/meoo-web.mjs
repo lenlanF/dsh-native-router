@@ -169,9 +169,10 @@ export function createMeooWebDriver({vault,fetchImpl=fetch,now=()=>Date.now(),
   const id=String(account?.id??''),match=REF.exec(String(account?.credentialRef??''));
   if(account?.providerId!==MEOO_WEB_ID||!match||match[1]!==id||!runtimeReady())
    throw fail('CREDENTIAL');
-  let raw;try{raw=await vault.resolve(KEY(id))}catch{throw fail('CREDENTIAL')}
+  let raw;try{raw=await vault.resolve(KEY(id))}catch{throw fail('CREDENTIALS_UNAVAILABLE')}
   const text=typeof raw==='string'?raw:raw?.value;
-  let data;try{data=JSON.parse(text)}catch{throw fail('CREDENTIAL')}
+  let data;try{data=JSON.parse(text)}catch{throw fail('CREDENTIALS_UNAVAILABLE')}
+  if(!data||typeof data!=='object'||Array.isArray(data))throw fail('CREDENTIALS_UNAVAILABLE');
   if(!data||data.uid!==undefined&&!ID.test(data.uid)||
     hashId(data.uid??'')!==id)throw fail('CREDENTIAL');
   return cookieParts(data.cookie);
@@ -284,7 +285,7 @@ export function createMeooWebDriver({vault,fetchImpl=fetch,now=()=>Date.now(),
    }catch{}
    return {state:'online',message:'秒悟网页自有账号已通过官方身份接口核验；完整推理需单独验收'};
   }catch(e){
-   return {state:e?.code==='CREDENTIAL'?'expired':'error',
+   return {state:e?.code==='CREDENTIALS_UNAVAILABLE'?'pending':e?.code==='CREDENTIAL'?'expired':'error',
     message:'秒悟网页身份接口未确认登录有效，不展示假在线'};
   }
  }

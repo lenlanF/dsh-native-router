@@ -104,6 +104,19 @@ function testRig(region,{benefitCampaign=false,dailyActive=true,dailyClaimError=
      rmSync(plugins,{recursive:true,force:true})},
    cleanup(){rmSync(root,{recursive:true,force:true})}};
 }
+test('WorkBuddy missing local vault response is pending, and restored credential works without login',async()=>{
+ const r=testRig('cn');try{
+  const from=(await r.inventory.scan()).accounts.find(x=>x.providerId===r.source);
+  await r.adoption.adopt({providerId:r.source,accountId:from.accountId,consent:true});
+  const account=r.cfg.accounts[0],saved=[...r.store.entries()];r.store.clear();
+  const hits=r.hits.length;
+  assert.equal((await r.driver.refresh({account})).state,'pending');
+  assert.equal((await r.driver.refreshAccountStatus({account})).state,'unavailable');
+  assert.equal(r.hits.length,hits);
+  for(const [k,v] of saved)r.store.set(k,v);
+  assert.equal((await r.driver.refresh({account})).state,'online');
+ }finally{r.cleanup()}
+});
 test('WorkBuddy fresh verified wallet replaces previous unknown bucket instead of retaining stale classification',async()=>{
  const r=testRig('cn');
  try{
