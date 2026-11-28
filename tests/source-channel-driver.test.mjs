@@ -26,6 +26,9 @@ function mockSource(rows){
  };
  return {embeddedPack,calls,state};
 }
+test('identity fallback budgets cover bounded source reads plus signed profile reads',()=>{
+ const rig=mockSource([]);assert.equal(createSourceChannelDriver({providerId:'codearts',embeddedPack:rig.embeddedPack}).accountReadTimeoutMs,20000);assert.equal(createSourceChannelDriver({providerId:'zcode',embeddedPack:rig.embeddedPack}).accountReadTimeoutMs,26000);
+});
 test('Loomy empty or reasoning-only stop fails over to another explicitly free tier without leaking partial content',async()=>{
  for(const reasoningOnly of [false,true]){
   const rig=mockSource([{id:'l-empty',providerId:'loomy',enabled:true},{id:'q-good',providerId:'qoder',enabled:true}]);

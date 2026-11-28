@@ -4,8 +4,8 @@
   "originalFile": "pack.js",
   "originalSha256": "5b933808951453cab76227e68cea480c6321e746e152f9e78963d5562faceb27",
   "generatedFile": "pack-native.js",
-  "generatedBytes": 3054452,
-  "generatedSha256": "16b02eb9247d3f618b7865375fb0811446932dfc69d6ac5ed08f43282047a379",
+  "generatedBytes": 3055543,
+  "generatedSha256": "2699bc224056c789275e568b3d27b1b8af3d25dc647acc47add342b95e18fb3e",
   "patches": [
     "private-settings-namespace",
     "private-profile-subdirectory",

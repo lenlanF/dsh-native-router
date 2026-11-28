@@ -226,7 +226,7 @@ export function createSourceChannelDriver({providerId,embeddedPack,accountProvid
   return {
    // The embedded official reads have their own deadlines; the outer caller
    // must allow them to settle (including the bounded follow-up gift read).
-   accountReadTimeoutMs:providerId==='zcode'?23000:providerId==='loomy'?25000:providerId==='raccoon'?15000:12000,
+   accountReadTimeoutMs:providerId==='zcode'?26000:providerId==='loomy'?25000:providerId==='codearts'?20000:providerId==='raccoon'?15000:12000,
    catalogReadTimeoutMs:providerId==='zcode'||providerId==='loomy'?28000:15000,
    isSourceBridge:true,
    get runtimeReady(){const status=embeddedPack.status?.();return status?.state==='mounted'

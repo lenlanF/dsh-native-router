@@ -1,7 +1,7 @@
 // Owner-authenticated, in-process acceptance jobs. No external service,
 // foreground window, persisted config edits, or raw account data in reports.
 import {hostRouteProof,ownedFreeRouteProof} from './owner-live-smoke.mjs';
-import {safeCheckinDiagnostic} from './public-diagnostics.mjs';
+import {safeCheckinDiagnostic,safeProfileDiagnostic} from './public-diagnostics.mjs';
 const modes=new Set(['inventory','catalog','free-models','channel-activity','all-channel-activity','autofree-audit','owned-autofree-audit','owned-autofree-route','host-route','activity-reconcile']);
 const channelKey=id=>String(id||'').replace(/^own_/,'');
 const channelPattern=/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
@@ -153,6 +153,9 @@ export function createOwnerAcceptance({configStore,accountCenter,checkinCenter,o
         const data=publicRow(account);
        row.hasProfile=Boolean(data?.nickname||data?.maskedPhone);
        row.profileState=['verified','cached','not_returned'].includes(data?.profileState)?data.profileState:'unknown';
+       if(!row.hasProfile&&probe?.authVerified===true){
+         for(const k of ['profileDiagnostic','profileFallbackDiagnostic'])if(safeProfileDiagnostic(probe[k]))row[k]=probe[k];
+       }
        row.hasBalance=Number.isFinite(data?.balance)&&data.balance>=0;
        row.hasBalanceUnit=Boolean(data?.balanceUnit);
        row.balanceState=['available','cached','unavailable','not_returned','not_supported','not_checked'].includes(data?.balanceState)?data.balanceState:'unknown';

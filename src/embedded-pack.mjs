@@ -4,6 +4,7 @@ import {sourceAccountOpaqueId} from './source-account-ref.mjs';
 import {publicAccountName,upstreamCheckedInToday,credentialPublicIdentity,publicMaskedPhone} from './account-facts.mjs';
 import {sourceAccountFacts} from './source-account-facts.mjs';
 import {readZcodePublicProfile} from './channels/zcode-profile.mjs';
+import {safeProfileDiagnostic} from './public-diagnostics.mjs';
 import {installSourceAccountSelection} from './source-account-selection.mjs';
 import {ownCredentialRef} from './credential-ref.mjs';
 import {startRaccoonAuthorizeFlow} from './channels/raccoon-authorize.mjs';
@@ -904,10 +905,14 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
                const result=providerId==='codearts'&&privateSourceCatalog?.codeartsProfile?await privateSourceCatalog.codeartsProfile(credential):
                  providerId==='zcode'?await readZcodePublicProfile({credential}):null;
                const accountName=publicAccountName(result);
-               return accountName?{...identity,accountName}:identity;
+               return accountName?{...identity,accountName}:{...identity,profileDiagnostic:safeProfileDiagnostic(result?.profileDiagnostic)??'PROFILE_UNAVAILABLE',...(safeProfileDiagnostic(result?.profileFallbackDiagnostic)?{profileFallbackDiagnostic:result.profileFallbackDiagnostic}:{})};
              }):null;
         if(scope!==mountedScope())return {state:'unavailable',accounts:[]};
         if(!facts.nickname&&ownedIdentity?.accountName)facts.nickname=ownedIdentity.accountName;
+        if(!facts.nickname&&facts.authVerified===true&&['codearts','zcode'].includes(providerId)){
+          facts.profileDiagnostic=safeProfileDiagnostic(ownedIdentity?.profileDiagnostic)??'PROFILE_UNAVAILABLE';
+          if(safeProfileDiagnostic(ownedIdentity?.profileFallbackDiagnostic))facts.profileFallbackDiagnostic=ownedIdentity.profileFallbackDiagnostic;
+        }
         const loginProof=providerId==='raccoon'?
           raccoonProofs.get(accountId)??{state:'unavailable'}:null;
         const loomyProof=providerId==='loomy'?loomyProofs.get(accountId):null;

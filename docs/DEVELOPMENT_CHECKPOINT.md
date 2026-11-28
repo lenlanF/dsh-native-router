@@ -2,6 +2,13 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.170 ID-01 / ID-02 / RELEASE
+
+- rc.169 PR #103 CI #368成功，main e04642c，实际安装rc.169。本轮12/12近期鉴权、10/11近期余额、6/6额度观测；跨日后3条当日签到成功。实际Owner inventory CodeArts 1账号本次unavailable，历史余额可读、11目录费率未确认；ZCode 1账号在线、余额可读、2目录费率未知、无确认免费计划；两者真实名称未恢复。临时授权已撤销。不重复请求Loomy旧日缺字段接口。
+- CodeArts 账户只读外层12秒，而三路并行状态最长8秒后可能有两次各4秒个人资料读取；提高到20秒，ZCode 23秒提高至26秒（18秒状态+4秒资料及开销）。确切生产失败触发未证明。CodeArts self/IAM及ZCode OAuth资料返回封闭诊断枚举，Owner只在真实只读鉴权且无名称时报告，禁止原始上游响应及账号标识；IAM备用严格主体一致。重建98项原生补丁及独立运行包；专项114/114、全量971/971。
+- 用户已授权官方更新及正常重启，写入AGENTS.md。桌面自带官方CLI help及 `dsh plugin --profile desktop list dsh-native-router --depth 0` 实际返回rc.169；直接CLI启动desktop明确由Electron独占，不可使用；其他插件兼容性告警不处理、不设豁免。官方写入更新与正常退出重启尚未实测，需合并后通过官方管理命令并核验本插件版本，禁止覆盖安装目录或强杀。
+- 下一步：合并并验收实际版本；使用新版身份分类明确剩余原因；Loomy新日只读观测、赠送专用安全消费尚未结案。本轮无领取或推理。
+
 ## rc.169 ID-01 / ID-02 / LOOMY-01
 
 - rc.168 PR #102 CI #365成功，main 4408ceb并安装。前轮实际只读Loomy对账 pendingBefore1 confirmed0 pending1，诊断LOOMY_V2_QUOTA_FIELDS:1，证明进入额度解析但缺有效明确额度组合；参考Magpie亦允许仅剩余量。未重复领取，不将余额推算为上限。前轮CodeArts/ZCode正式inventory均1账号online且余额可读，名称仍not_returned；CodeArts11/11明确费率最低0.07、赠送和普通积分均存在、giftRoutingReady=false；ZCode2模型费率未知、计划/Flash/Start Plan桶均0、无确认免费候选。临时授权已撤销。本轮后台12/12近期online、11/11余额近期更新、6/6观测额度周期近期更新，今日7成功3无任务1待确认。

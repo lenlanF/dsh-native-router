@@ -85,6 +85,8 @@ const checkinDiagnostics=Object.freeze({
   CLAIM_REJECTED:'官方领取未成功',
   CLAIM_STATUS_UNKNOWN:'官方领取结果未知',
 });
+const profileDiagnostics=new Set(['PROFILE_CREDENTIAL_MISSING','PROFILE_SUBJECT_MISSING','PROFILE_SUBJECT_CONFLICT','PROFILE_NAME_MISSING','PROFILE_HTTP_AUTH','PROFILE_HTTP_LIMIT','PROFILE_HTTP_ENDPOINT','PROFILE_HTTP','PROFILE_RESPONSE','PROFILE_TRANSPORT','PROFILE_UNAVAILABLE']);
+export const safeProfileDiagnostic=code=>profileDiagnostics.has(code)?code:undefined;
 export const safeCheckinDiagnostic=code=>typeof code==='string'&&Object.prototype.hasOwnProperty.call(checkinDiagnostics,code)?code:undefined;
 export function publicCheckinMessage(state,code){
   const messages={
