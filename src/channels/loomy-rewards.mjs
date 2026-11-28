@@ -47,22 +47,25 @@ const responseBody=async response=>{
 // No inferred limit from the remaining balance, no claim or model request.
 export async function readLoomyDailyStatement({credential,fetchImpl=fetch}={}){
  const token=tokenOf(credential);
- if(!token)return {state:'unavailable'};
+ if(!token)return {state:'unavailable',diagnosticCode:'LOOMY_V2_CREDENTIAL'};
  try{
-  const data=await responseBody(await fetchImpl('https://loomyad.xunfei.cn/api/v2/points/records?pageNo=1&pageSize=1&direction=debit&granularity=chat',{
+  const response=await fetchImpl('https://loomyad.xunfei.cn/api/v2/points/records?pageNo=1&pageSize=1&direction=debit&granularity=chat',{
    method:'GET',redirect:'error',headers:{Accept:'application/json',token,Authorization:'Bearer '+token},
-   signal:AbortSignal.timeout(5000)}));
+   signal:AbortSignal.timeout(5000)});
+  if(!response.ok)return {state:'unavailable',diagnosticCode:response.status===401||response.status===403?'LOOMY_V2_AUTH':response.status===429?'LOOMY_V2_LIMIT':response.status===404?'LOOMY_V2_ENDPOINT':'LOOMY_V2_HTTP'};
+  const data=await responseBody(response);
+  if(!data)return {state:'unavailable',diagnosticCode:'LOOMY_V2_RESPONSE'};
   const wallet=data?.data??data;
   const n=v=>(typeof v==='number'||typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v))&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1e12?Number(v):NaN;
   const quota=n(wallet?.dailyLimitPoints),balance=n(wallet?.dailyRemainingPoints);
   const evidence=loomyDailyQuota({quota,balance,consumed:quota-balance});
-  if(!evidence)return {state:'unavailable'};
+  if(!evidence)return {state:'unavailable',diagnosticCode:'LOOMY_V2_QUOTA_FIELDS'};
   for(const [key,value] of [['dailyQuota',quota],['dailyBalance',balance],['dailyConsumed',quota-balance]])
-   if(wallet[key]!==undefined&&Math.abs(n(wallet[key])-value)>=1e-6||wallet[key]!==undefined&&!Number.isFinite(n(wallet[key])))return {state:'unavailable'};
+   if(wallet[key]!==undefined&&(!Number.isFinite(n(wallet[key]))||Math.abs(n(wallet[key])-value)>=1e-6))return {state:'unavailable',diagnosticCode:'LOOMY_V2_CONFLICT'};
   const day=wallet.dailyCycleDate;
-  if(day!==undefined&&(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}(?:$|T| )/.test(day)))return {state:'unavailable'};
+  if(day!==undefined&&(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}(?:$|T| )/.test(day)))return {state:'unavailable',diagnosticCode:'LOOMY_DAY_MISMATCH'};
   return {state:'available',dailyQuotaEvidence:evidence,dailyCycleDate:day?.slice(0,10)??''};
- }catch{return {state:'unavailable'}}
+ }catch{return {state:'unavailable',diagnosticCode:'LOOMY_V2_TRANSPORT'}}
 }
 async function request(c,path,{fetchImpl=fetch}={}){
  const token=tokenOf(c);

@@ -945,6 +945,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
           &&typeof exact?.todayCredit==='number'&&Number.isFinite(exact.todayCredit)
           &&exact.todayCredit>0;
         let dailyEvidence=providerId==='loomy'&&facts.authVerified===true&&exact?.active===true?loomyDailyQuota(exact.dailyQuotaEvidence):null;
+        let dailyDiagnostic=providerId==='loomy'&&!dailyEvidence?'LOOMY_STATUS_UNAVAILABLE':undefined;
         let dailyCycleDate=typeof exact?.dailyCycleDate==='string'?exact.dailyCycleDate.slice(0,10):'';
         if(includeActivities&&providerId==='loomy'&&facts.authVerified===true&&exact?.active===true&&!dailyEvidence){
           const statement=await withOwnedSourceCredential(scope,'loomy',accountId,null,
@@ -952,12 +953,13 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
           if(scope!==mountedScope())return {state:'unavailable',accounts:[]};
           if(statement?.state==='available'&&(!dailyCycleDate||!statement.dailyCycleDate||dailyCycleDate===statement.dailyCycleDate)){
             dailyEvidence=loomyDailyQuota(statement.dailyQuotaEvidence);
-            dailyCycleDate=statement.dailyCycleDate||dailyCycleDate;
-          }
+            dailyCycleDate=statement.dailyCycleDate||dailyCycleDate;dailyDiagnostic=undefined;
+          }else dailyDiagnostic=statement?.state==='available'?'LOOMY_DAY_MISMATCH':statement?.diagnosticCode??'LOOMY_V2_CREDENTIAL';
         }
         accounts.push({accountId,...facts,nickname:facts.nickname??'',          ...(phone?{maskedPhone:phone}:{}),
            todayCheckedIn:upstreamCheckedInToday(exact,today),
            ...(dailyEvidence?{dailyQuotaEvidence:dailyEvidence,dailyCycleDate}:{}),
+           ...(dailyDiagnostic?{dailyDiagnostic}:{}),
            ...(typeof exact?.claimable==='boolean'?{claimable:exact.claimable}:{}),
            ...(exact?.noClaimablePlans===true?{noClaimablePlans:true}:{}),
            ...freeReward,

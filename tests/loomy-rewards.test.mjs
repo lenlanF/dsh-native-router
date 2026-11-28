@@ -23,7 +23,11 @@ test('Loomy v2 daily statement requires a positive explicit limit and consistent
   {dailyLimitPoints:2000,dailyRemainingPoints:1500,dailyConsumed:400},
   {dailyLimitPoints:2000,dailyRemainingPoints:1500,dailyBalance:'invalid'},
   {dailyLimitPoints:2000,dailyRemainingPoints:1500,dailyCycleDate:123}])
-  assert.deepEqual(await read(data),{state:'unavailable'});
+  assert.equal((await read(data)).state,'unavailable');
+ assert.equal((await read({dailyBalance:1500})).diagnosticCode,'LOOMY_V2_QUOTA_FIELDS');
+ assert.equal((await read({dailyLimitPoints:2000,dailyRemainingPoints:1500,dailyConsumed:400})).diagnosticCode,'LOOMY_V2_CONFLICT');
+ for(const [status,code] of [[401,'LOOMY_V2_AUTH'],[403,'LOOMY_V2_AUTH'],[404,'LOOMY_V2_ENDPOINT'],[429,'LOOMY_V2_LIMIT'],[503,'LOOMY_V2_HTTP']])
+  assert.deepEqual(await readLoomyDailyStatement({credential,fetchImpl:async()=>new Response('private-error',{status})}),{state:'unavailable',diagnosticCode:code});
 });
 test('Loomy eight independent on-board offers total official 10000 points',()=>{
  assert.equal(Object.keys(LOOMY_FREE_TASKS).length,8);
