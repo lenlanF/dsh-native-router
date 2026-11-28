@@ -73,6 +73,17 @@ function createRig(server,{wrongMember=false,quotaUnavailable=false,invalid=0,ea
   get cfg(){return cfg}};
 }
 const own=r=>({id:r.id,providerId:AWS_QUICK_ID,credentialRef:r.credentialRef});
+test('Amazon Quick temporary vault exception does not imply expired login',async()=>{
+ const fake=await startFakeQuick();const r=createRig(fake);
+ try{
+  const account=own(await r.driver.stageSession(r.session)),saved=[...r.records.entries()];r.records.clear();const hits=r.calls.length;
+  assert.equal((await r.driver.refreshAccountStatus({account})).state,'unavailable');
+  assert.equal((await r.driver.refresh({account})).state,'pending');
+  assert.equal(r.calls.length,hits);
+  for(const [k,v] of saved)r.records.set(k,v);
+  assert.equal((await r.driver.refreshAccountStatus({account})).state,'online');
+ }finally{r.center.stop();await fake.close()}
+});
 test('Amazon Quick MIT protocol creates a self-owned member and does a full genuine fake-bidi WebSocket turn without Magpie or outpost',async()=>{
  const fake=await startFakeQuick();
  const r=createRig(fake);

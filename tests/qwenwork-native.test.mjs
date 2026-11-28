@@ -263,6 +263,17 @@ test('QwenWork preserves enterprise organization from JWT when official account-
  assert.deepEqual((await h.driver.listModels({account})).map(x=>x.id),['flash','pro']);
  h.center.stop();
 });
+test('QwenWork empty local credential response is pending until vault recovers',async()=>{
+ const h=rig();try{
+  h.center.startQwenLogin();await h.center.pollQwenLogin();await h.center.pollQwenLogin();
+  const account=h.cfg.accounts[0],saved=[...h.records.entries()];h.records.clear();const hits=h.calls.length;
+  assert.equal((await h.driver.refresh({account})).state,'pending');
+  assert.equal((await h.driver.refreshAccountStatus({account})).authVerified,false);
+  assert.equal(h.calls.length,hits);
+  for(const [k,v] of saved)h.records.set(k,v);
+  assert.equal((await h.driver.refresh({account})).state,'online');
+ }finally{h.center.stop()}
+});
 test('QwenWork identity switching to another organization is rejected before any signed model call',async()=>{
  const h=rig({organization:'org-1'});
  h.center.startQwenLogin();await h.center.pollQwenLogin();await h.center.pollQwenLogin();

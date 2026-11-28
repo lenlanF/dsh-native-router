@@ -125,9 +125,10 @@ export function createAwsQuickDriver({
   if(!vaultReady()||account?.providerId!==AWS_QUICK_ID)throw fail('CREDENTIAL');
   const match=REF.exec(String(account.credentialRef??''));
   if(!match||match[1]!==account.id)throw fail('CREDENTIAL');
-  let value;try{value=await vault.resolve(ID_KEY(account.id))}catch{}
+  let value;try{value=await vault.resolve(ID_KEY(account.id))}catch{throw fail('CREDENTIALS_UNAVAILABLE')}
   const raw=typeof value==='string'?value:value?.value;
-  let stored;try{stored=JSON.parse(raw)}catch{throw fail('CREDENTIAL')}
+  let stored;try{stored=JSON.parse(raw)}catch{throw fail('CREDENTIALS_UNAVAILABLE')}
+  if(!stored||typeof stored!=='object'||Array.isArray(stored))throw fail('CREDENTIALS_UNAVAILABLE');
   const data=sanitized(stored,{allowLoopback:allowTestLoopback});
   if(accountId(data)!==account.id)throw fail('CREDENTIAL');
   return data;
@@ -304,7 +305,7 @@ export function createAwsQuickDriver({
  }
  async function refresh({account,signal}={}){
   const status=await refreshAccountStatus({account,signal});
-  return {state:status.state,message:status.state==='online'?
+  return {state:status.state==='unavailable'?'pending':status.state,message:status.state==='online'?
    'Amazon Quick 自有账号身份与用量已只读核验，实际模型推理需另行验收':
    'Amazon Quick 授权暂未通过官方实时账号接口确认'};
  }

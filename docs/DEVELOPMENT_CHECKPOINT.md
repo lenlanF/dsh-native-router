@@ -2,6 +2,12 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.167 ID-01 / GIFT-01 / LOOMY-01
+
+- rc.166 PR #100 CI #359成功，main 25f891c，生产实际安装rc.166。升级后近期鉴权5/12在线、7/12过期（WB国内2、国际2、秒悟、千问办公、Amazon Quick，同秒级时间）；11份余额仅2份近期更新，Lingxi与CodeArts已写入新钱包时间，其他历史仍旧；未恢复全部余额。Loomy只读对账完成，pendingBefore1 confirmed0 pending1 unresolved0，授权恢复原状态；v2未能产生足够回执证据，尚不能确认具体返回或是否进入补充路径。Raccoon仍成功。
+- 七账号全部对应四类本地读取异常错误分类路径：WorkBuddy空值解析后被当域不匹配；Meoo、QwenWork解析/读取异常当CREDENTIAL；AWS Quick吞异常后解析失败当CREDENTIAL。将这些特定本地异常/空值/不可解析响应改为CREDENTIALS_UNAVAILABLE，refresh返回pending，read-only不可用或pending且authVerified=false；原有绑定校验、明确官方拒绝不变。AWS普通不可用映射到合法pending状态。四渠道隔离恢复测试不发上游请求、恢复旧授权后成功；专项59/59、全量965/965。实际批量过期的精确触发尚未证实，待新版生产验收，不把本地状态当实时登录授权。
+- 下一步：CI通过并合并main后验收；不要重复升级前已结案Raccoon，重点观察七账号启动恢复与钱包更新时间，Loomy须获得只读诊断分类及确切证据；CodeArts/ZCode名称和赠送专用安全消费仍未完成。
+
 ## rc.166 ACT-01 / LOOMY-01 / GIFT-01
 
 - rc.165 PR #99 CI #356成功，main cf42c9a，实际安装rc.165。前轮生产Raccoon只读入口成功且pendingBefore0；核对同日原pending之后新增source=status success，生产对账结案，不重领。新审计将同账号同渠道当天成功优先、否则时间最新作为最终状态，旧流水单列；实际11账号7成功3无任务1待确认，历史12条含2旧pending。Loomy仍LOOMY_WALLET_UNCONFIRMED且初始化回执和绑定存在。

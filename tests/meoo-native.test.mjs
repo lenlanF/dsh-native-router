@@ -175,6 +175,16 @@ test('Meoo users are isolated and rotated sessions retain their own remote user 
  assert.equal(h.calls.at(-1).cookie.includes('demo-member-b'),true);
  h.center.stop();
 });
+test('Meoo temporarily missing local credential does not imply expired login',async()=>{
+ const h=fixture();try{
+  await h.center.addMeooCookie({cookie:COOKIE_A});const account=h.cfg.accounts[0],saved=[...h.records.entries()];h.records.clear();const hits=h.calls.length;
+  assert.equal((await h.driver.refresh({account})).state,'pending');
+  assert.equal((await h.driver.refreshAccountStatus({account})).authVerified,false);
+  assert.equal(h.calls.length,hits);
+  for(const [k,v] of saved)h.records.set(k,v);
+  assert.equal((await h.driver.refresh({account})).state,'online');
+ }finally{h.center.stop()}
+});
 test('Meoo cancellation restores only the exact staged credentials; new account rollbacks are transactional',async()=>{
  const h=fixture();
  const a=await h.center.addMeooCookie({cookie:COOKIE_A});

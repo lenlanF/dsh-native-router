@@ -178,8 +178,9 @@ export function createWorkBuddyDriver({
        ||account?.providerId!==match[1]||account?.id!==match[2])
       throw new UpstreamError('Invalid WorkBuddy independent account binding',{code:'CREDENTIAL'});
      const name=await ownedCredentialRef(account.id);
-     const resolved=await ownedVault?.resolve?.(name);
+     let resolved;try{resolved=await ownedVault?.resolve?.(name)}catch{throw new UpstreamError('WorkBuddy local credential read unavailable',{code:'CREDENTIALS_UNAVAILABLE'})}
      let data;try{data=JSON.parse(resolved?.value??resolved)}catch{}
+     if(!data||typeof data!=='object'||Array.isArray(data))throw new UpstreamError('WorkBuddy local credential read unavailable',{code:'CREDENTIALS_UNAVAILABLE'});
      const expectedDomain=ownedRegion==='cn'?'www.workbuddy.cn':'www.workbuddy.ai';
      if(data?.domain!==expectedDomain)throw new UpstreamError('WorkBuddy source region mismatch',{code:'CREDENTIAL'});
      const auth=validateAuth({auth:data});
@@ -727,7 +728,7 @@ export function createWorkBuddyDriver({
         await fetchMemberFacts(account,signal).catch(()=>{});
         return {state:'online',message:'WorkBuddy 官方模型和个人积分信息已发起核对；账号详情来自自有授权'};
        }catch(e){
-        return {state:e?.status===401||e?.status===403||e?.code==='CREDENTIAL'?'expired':e?.status===429?'limited':'error',
+        return {state:e?.code==='CREDENTIALS_UNAVAILABLE'?'pending':e?.status===401||e?.status===403||e?.code==='CREDENTIAL'?'expired':e?.status===429?'limited':'error',
           message:e?.status===401||e?.status===403||e?.code==='CREDENTIAL'
             ?'WorkBuddy 授权已失效或本地凭据不可用，请检查登录状态':
             'WorkBuddy 远程连接暂不可用'};
