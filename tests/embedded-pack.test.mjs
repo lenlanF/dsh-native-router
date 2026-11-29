@@ -796,6 +796,18 @@ test('direct private CodeArts adapter directory bypasses DSH metadata stripping 
  bridge.dispose();
  assert.equal((await bridge.listModels('codearts')).state,'unavailable');
 });
+test('CodeArts duplicate signed rates preserve matching paid prices but reject conflicting or unsigned evidence',async()=>{
+ const at=Date.now();const rate=(id,costMultiplier,extra={})=>({id,costMultiplier,catalogObservedAt:at,catalogSource:'codearts-signed-official-model-catalog',priceSource:'codearts-official-credit-ratio',...extra});
+ const raw=[rate('same',.07),rate('same',.07),rate('conflict',.07),rate('conflict',.5),rate('zero-conflict',0),rate('zero-conflict',.07),rate('unknown-peer',.07),{id:'unknown-peer'},rate('unsigned',0,{catalogSource:undefined})];
+ const scope={get:()=>undefined,llm:{async listModels(){throw Error('unexpected host fallback')}}};
+ const bridge=createEmbeddedChannelPack({ctx:{inject(_deps,cb){cb(scope)}},getConfig:enabled,env:isolatedEnv,loadPack:async()=>({apply(_scope,opts){opts.nativeRouterSourceCatalogReady({codearts:async()=>raw})}})});
+ bridge.attach();await tick();await tick();
+ try{const result=await bridge.listModels('codearts');const models=new Map(result.models.map(m=>[m.id,m]));
+ assert.equal(models.get('same').costMultiplier,.07);assert.equal(models.get('same').isFree,false);assert.equal(models.get('same').pricingConflict,undefined);
+ for(const id of ['conflict','zero-conflict','unknown-peer']){assert.equal(models.get(id).costMultiplier,undefined);assert.equal(models.get(id).pricingConflict,true);assert.equal(models.get(id).isFree,false)}
+ assert.equal(models.get('unsigned').costMultiplier,undefined);
+ }finally{bridge.dispose()}
+});
 test('private CodeArts accessor error falls back to DSH with no invented price',async()=>{
  let hostCalls=0;
  const scope={get:()=>undefined,llm:{async listModels(){hostCalls++;return [{provider:'codearts',id:'fallback-model',name:'Fallback only'}]}}};

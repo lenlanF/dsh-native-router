@@ -444,10 +444,13 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
          const negative=row?.isFree===false||row?.free===false||row?.pricingConflict===true;
          const positivePrice=positive(row?.costMultiplier)||[row?.pricing,row?.price,row?.cost].some(p=>p&&typeof p==='object'&&['input','output','prompt','completion','inputCost','outputCost'].some(k=>positive(p[k])));
          const exactRate=exactLoomy&&row?.catalogSource==='loomy-official-remote-model-catalog'&&row?.priceSource==='loomy-official-model-name-ratio'&&Number.isSafeInteger(row.catalogObservedAt)&&row.catalogObservedAt<=Date.now()&&Date.now()-row.catalogObservedAt<60000&&Number.isFinite(row.costMultiplier)&&row.costMultiplier>=0&&row.costMultiplier<=100;
+         const exactCodeArts=providerId==='codearts'&&row?.catalogSource==='codearts-signed-official-model-catalog'&&row?.priceSource==='codearts-official-credit-ratio'&&Number.isSafeInteger(row.catalogObservedAt)&&row.catalogObservedAt<=Date.now()+30000&&row.catalogObservedAt>Date.now()-15*60*1000&&Number.isFinite(row.costMultiplier)&&row.costMultiplier>=0&&row.costMultiplier<=100;
          const free=exactLoomy?exactRate&&row.costMultiplier===0:row?.isFree===true||row?.free===true||row?.upstreamFreeLabel===true;
          const previous=seen.get(id);
          if(previous){
-           if(exactLoomy?previous.costMultiplier!==(exactRate?row.costMultiplier:undefined)||previous.upstreamFreeLabel===true&&negative||previous.isFree===false&&free:negative||positivePrice||previous.isFree===false&&free){
+           const sameCodeArtsRate=exactCodeArts&&previous.priceSource==='codearts-official-credit-ratio'&&previous.costMultiplier===row.costMultiplier&&!previous.pricingConflict&&!row.pricingConflict&&(row.costMultiplier>0?!free:!negative&&!positivePrice);
+           const codeArtsConflict=providerId==='codearts'&&(exactCodeArts||previous.priceSource==='codearts-official-credit-ratio')&&!sameCodeArtsRate;
+           if(codeArtsConflict||!sameCodeArtsRate&&(exactLoomy?previous.costMultiplier!==(exactRate?row.costMultiplier:undefined)||previous.upstreamFreeLabel===true&&negative||previous.isFree===false&&free:negative||positivePrice||previous.isFree===false&&free)){
              delete previous.upstreamFreeLabel;previous.pricingConflict=true;previous.isFree=false;
              delete previous.costMultiplier;delete previous.priceSource;delete previous.pricing;
            }
@@ -460,13 +463,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
            ...(providerId==='codearts'&&row?.catalogSource==='codearts-signed-official-model-catalog'?{catalogSource:row.catalogSource}:{}),
            ...(negative||positivePrice?{isFree:false}:free?{upstreamFreeLabel:true}:{}),
            ...(row?.pricingConflict===true||free&&(negative||positivePrice)?{pricingConflict:true}:{}),
-           ...((providerId==='codearts'&&row?.priceSource==='codearts-official-credit-ratio'||exactRate)
-             &&Number.isSafeInteger(row.catalogObservedAt)
-             &&row.catalogObservedAt<=Date.now()+30000
-             &&row.catalogObservedAt>Date.now()-15*60*1000
-             &&typeof row.costMultiplier==='number'
-             &&Number.isFinite(row.costMultiplier)&&row.costMultiplier>=0&&row.costMultiplier<=100
-             ?{costMultiplier:row.costMultiplier,priceSource:row.priceSource}:{}),
+           ...(exactCodeArts||exactRate?{costMultiplier:row.costMultiplier,priceSource:row.priceSource}:{}),
            ...(row?.pricing&&typeof row.pricing==='object'
              &&['number','string'].includes(typeof row.pricing.input)
              &&['number','string'].includes(typeof row.pricing.output)
