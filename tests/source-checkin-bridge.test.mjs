@@ -176,3 +176,16 @@ test('Loomy quota initialization cannot confirm from a missing or inconsistent w
   assert.match(result.dailyInitializationDay,/^\d{4}-\d{2}-\d{2}$/);
  }finally{f.bridge.dispose()}}
 });
+
+test('Loomy immediate checked-in status cannot override a valid initialization receipt with conflicting or missing wallet evidence',async()=>{
+ const quota={quota:500,balance:420,consumed:80};
+ for(const afterOverride of [{},{dailyQuotaEvidence:{quota:500,balance:450,consumed:50}},{dailyQuotaEvidence:quota,dailyCycleDate:'2000-01-01'},{active:false,dailyQuotaEvidence:quota}]){
+  const f=await fixture({providerId:'loomy',statusOverride:{available:undefined,claimable:true},afterChecked:true,afterOverride,
+   outcomeKind:'already-claimed',outcomeFields:{dailyInitialization:{...quota,alreadyProcessed:true}}});
+  try{const result=await f.bridge.checkinAccount({providerId:'loomy',sourceAccountId:'acct-b'});
+   assert.equal(result.state,'pending_confirmation');assert.equal(result.confirmed,undefined);assert.deepEqual(result.dailyInitialization,{...quota,alreadyProcessed:true});assert.equal(f.calls.length,3);
+  }finally{f.bridge.dispose()}
+ }
+ const good=await fixture({providerId:'loomy',statusOverride:{available:undefined,claimable:true},afterChecked:true,afterOverride:{dailyQuotaEvidence:quota},outcomeFields:{dailyInitialization:{...quota,alreadyProcessed:false}}});
+ try{const result=await good.bridge.checkinAccount({providerId:'loomy',sourceAccountId:'acct-b'});assert.equal(result.confirmed,true);assert.equal(result.dailyQuotaInitialized,true);assert.equal(result.activityRewardAmount,undefined)}finally{good.bridge.dispose()}
+});

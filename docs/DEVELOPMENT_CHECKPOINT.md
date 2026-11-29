@@ -2,6 +2,13 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.173 LOOMY-01 / ACT-01
+
+- rc172 PR #106 CI #377成功、main 8104398；官方CLI更新实际退出0，桌面应用菜单正常退出并启动，新增checkinEligibility真实返回claimable证明新版加载。CodeArts真实在线、11/11费率最低0.07、名称PROFILE_NAME_MISSING，签到资格恢复；赠送钱包已核验但当时可用赠送为零、普通积分存在。随后正式channel-activity codearts执行1次，confirmedSignins1、failed0、newlyCreditedRewards0。今日最终7成功3无任务1待确认，失败归零。Loomy正式只读activity-reconcile仍pending1，LOOMY_STATUS_UNAVAILABLE，禁止重发领取。
+- 本轮生产rc172，12/12近期在线、11/11余额近期更新、6/6额度周期近期更新，0过期。CodeArts签到后正式只读inventory真实返回checkinEligibility=confirmed、giftWalletVerified=true、giftCreditAvailable=true、ordinaryCreditObserved=true、giftRoutingReady=false。和领取前的giftCreditAvailable=false形成独立正向余额变化证据；仍不能确认具体新增金额或单笔交易归因。没有新领取或推理，临时授权撤销。
+- 发现Loomy即时回查在存在初始化回执时仍先返回通用todayCheckedIn成功，绕过既有专项校验；修正顺序，持有明确回执须匹配钱包与日期，跨日不按原日直接成功。专项129/129、全量975/975，回归包含普通成功标签与缺额度、消费倒退、周期冲突、非活动钱包同时存在的情况。生产待确认回执并未因此结案。
+- 下一步完成CI并按官方流程更新、正常重启，验收实际运行；真实名称、赠送专用安全消费、Loomy明确额度或流水仍缺证据。不因余额为正而调用非零倍率。
+
 ## rc.172 ACT-01 / RELEASE
 
 - rc.171 PR #105 CI #374成功、main b77018f，官方CLI更新实际退出0，安装rc171。桌面退出菜单出现“当前正在运行的任务将会中断”确认框，已取消；本轮实际进程仍为原启动时间，未证明rc171运行时加载。禁止强制退出或重复安装。

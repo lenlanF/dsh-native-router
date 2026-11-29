@@ -796,14 +796,18 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
     // request without actually checking in. A fresh same-day status is required.
     const after=exactStatus(await ops.status(providerId,sourceAccountId));
     if(scope!==mountedScope())return {state:'unavailable'};
-     if(upstreamCheckedInToday(after,today)===true)
+    // The explicit Loomy initialization receipt requires the same strict
+    // wallet proof on the immediate path as on restart reconciliation. A
+    // generic checked-in flag must not override contradictory quota facts.
+    const dayNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const receipt=providerId==='loomy'?loomyDailyReceipt(outcomes.length===1?outcomes[0]?.outcome?.dailyInitialization:null):null;
+    const hasInitialization=providerId==='loomy'&&outcomes.some(row=>row?.outcome?.dailyInitialization!==undefined);
+    if(dayNow===today&&!hasInitialization&&upstreamCheckedInToday(after,today)===true)
        return {confirmed:true,message:'上游状态回查确认今日签到'};
     // Loomy first-login is an idempotent daily quota initializer, not a
     // permanent points grant. Its authoritative current request plus fresh
     // wallet readback can prove initialization even if the wallet omits date.
      if(providerId==='loomy'){
-       const receipt=loomyDailyReceipt(outcomes.length===1?outcomes[0]?.outcome?.dailyInitialization:null);
-       const dayNow=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
        const diagnosticCode=loomyDailyConfirmation(receipt,after,today,dayNow);
        if(!diagnosticCode)return {confirmed:true,dailyQuotaInitialized:true,message:'官方每日额度初始化回执与钱包回查一致；非永久积分新增'};
        return {state:'pending_confirmation',accepted:true,diagnosticCode,message:'每日额度回查尚未确认',
