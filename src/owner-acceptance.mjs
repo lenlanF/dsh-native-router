@@ -161,6 +161,8 @@ export function createOwnerAcceptance({configStore,accountCenter,checkinCenter,o
        row.balanceState=['available','cached','unavailable','not_returned','not_supported','not_checked'].includes(data?.balanceState)?data.balanceState:'unknown';
        row.membershipState=['active','not_subscribed','unavailable','not_supported','not_checked'].includes(data?.membershipState)?data.membershipState:'unknown';
        if(['codearts','own_codearts'].includes(account.providerId)){
+         if(safeCheckinDiagnostic(probe?.checkinDiagnostic))row.checkinDiagnostic=probe.checkinDiagnostic;
+         row.checkinEligibility=probe?.active===false?'no_task':probe?.todayCheckedIn===true?'confirmed':probe?.claimable===true?'claimable':'unknown';
          row.codeartsPlanKind=probe?.authVerified===true&&['experience','paid'].includes(data?.codeartsPlanKind)?data.codeartsPlanKind:'unknown';
          row.codeartsNamedPlanKind=probe?.authVerified===true&&['experience','paid'].includes(data?.codeartsNamedPlanKind)?data.codeartsNamedPlanKind:'unknown';
          row.codeartsPlanFlagsKnown=probe?.authVerified===true&&data?.codeartsPlanFlagsKnown===true;
