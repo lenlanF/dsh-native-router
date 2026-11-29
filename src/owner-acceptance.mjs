@@ -38,6 +38,15 @@ export function createOwnerAcceptance({configStore,accountCenter,checkinCenter,o
        providers:(Array.isArray(result.providers)?result.providers:[]).filter(x=>channelPattern.test(x?.providerId??'')).slice(0,128)
          .map(x=>({providerId:x.providerId,routeCount:count(x.routeCount),accountCount:count(x.accountCount)})),
         ...(Array.isArray(result.issues)&&result.issues.length?{issues:result.issues.filter(x=>channelPattern.test(x?.providerId??'')&&['HOST_CATALOG_UNAVAILABLE','ACCOUNT_CATALOG_UNAVAILABLE','SOURCE_ACCOUNT_SCOPE_UNVERIFIED','SOURCE_CATALOG_UNAVAILABLE','SOURCE_ROSTER_UNAVAILABLE','SCAN_UNAVAILABLE'].includes(x.code)).slice(0,128).map(x=>({providerId:x.providerId,code:x.code,count:count(x.count)}))}: {})};
+      if(report.mode==='owned-autofree-audit'){
+       const safeRows=(rows,keys)=>(Array.isArray(rows)?rows:[]).filter(x=>channelPattern.test(x?.providerId??'')).slice(0,128).map(x=>({providerId:x.providerId,...Object.fromEntries(keys.map(k=>[k,count(x[k])]))}));
+       report.autoFree.sourcePackMounted=result.sourcePackMounted===true;
+       report.autoFree.sourceRoster=safeRows(result.sourceRoster,['listed','disabled','invalidId','ignored','accepted']);
+       const coverage=safeRows(result.catalogCoverage,['catalogCount','sourceAccountCount','configuredAccountCount','routeCount']);
+       const management=(ownedDirectory?.providers?.()??[]).filter(p=>p.family==='native-router-owned'&&p.loginVerified===true&&channelPattern.test(p.providerId??'')).map(p=>p.providerId);
+       for(const providerId of new Set(management))if(!coverage.some(x=>x.providerId===providerId))coverage.push({providerId,catalogCount:0,sourceAccountCount:0,configuredAccountCount:0,routeCount:0});
+       report.autoFree.catalogCoverage=coverage.slice(0,128).map(x=>({...x,managementVisible:management.includes(x.providerId)}));
+      }
      }else if(report.mode==='owned-autofree-route'){
       const result=await ownedFreeRouteProof({llm,adapter,requestId:report.requestId,signal:job.controller.signal,now});
       report.ownedRoute={state:stateOf(result.state),code:safeCode(result.code),failedAttempts:count(result.failedAttempts),failedProviderCount:count(result.failedProviderCount),crossChannelSwitch:result.crossChannelSwitch===true,

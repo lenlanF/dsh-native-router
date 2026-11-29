@@ -88,6 +88,8 @@ export function createAutoFreePool({hostProviderInventory,ownedPack,getConfig,
  async function run({ownedOnly=false}={}){
   const hosts=ownedOnly?[]:hostIds(),models=[],catalog=[],sourceAccounts=[],seen=new Set();
   let unknownPricing=0,errors=0,hostCount=0,sourceCount=0;  const issues=new Map();
+  const sourceRoster=new Map();
+  const rosterRow=id=>{const row=sourceRoster.get(id)??{providerId:id,listed:0,disabled:0,invalidId:0,ignored:0,accepted:0};sourceRoster.set(id,row);return row};
   const recordIssue=(providerId,code)=>{
    errors++;
    const key=providerId+':'+code;
@@ -179,9 +181,13 @@ export function createAutoFreePool({hostProviderInventory,ownedPack,getConfig,
    if(accounts?.state==='ready'&&Array.isArray(accounts.accounts)){
     const byProvider=new Map();
     for(const row of accounts.accounts){
-      if(row?.enabled!==true||!OWN.has(row.providerId)||!isSourceAccountId(row.id))continue;
-     const safeRef=sourceAccountOpaqueId(row.providerId,row.id);
-     if(ignoredIds.has(safeRef)&&!configuredIds.has(safeRef))continue;
+      if(!OWN.has(row?.providerId))continue;
+      const stats=rosterRow(row.providerId);stats.listed++;
+      if(row.enabled!==true){stats.disabled++;continue}
+      if(!isSourceAccountId(row.id)){stats.invalidId++;continue}
+      const safeRef=sourceAccountOpaqueId(row.providerId,row.id);
+      if(ignoredIds.has(safeRef)&&!configuredIds.has(safeRef)){stats.ignored++;continue}
+      stats.accepted++;
      const fullId=targetProvider(row.providerId,safeRef);
      sourceAccounts.push({providerId:fullId,accountId:safeRef});
      const list=byProvider.get(row.providerId)??[];
@@ -231,7 +237,7 @@ export function createAutoFreePool({hostProviderInventory,ownedPack,getConfig,
   }
   models.sort(sort);catalog.sort(sort);
    return {state:'ready',models,catalog,sourceAccounts,scannedAt:now(),hostCount,sourceCount,
-     unknownPricing,errors,issues:[...issues.values()].sort((a,b)=>a.providerId.localeCompare(b.providerId)||a.code.localeCompare(b.code))};
+     unknownPricing,errors,sourcePackMounted:pack.state==='mounted',sourceRoster:[...sourceRoster.values()].sort((a,b)=>a.providerId.localeCompare(b.providerId)),issues:[...issues.values()].sort((a,b)=>a.providerId.localeCompare(b.providerId)||a.code.localeCompare(b.code))};
  }
  function refresh({force=false}={}){
   if(pending)return pending;

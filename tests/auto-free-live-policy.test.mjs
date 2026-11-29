@@ -209,6 +209,7 @@ test('owned audit counts only official runnable routes, not manual marks or unav
  adapter.setOwnedAccountCatalogResolver(async a=>({state:'ready',models:[{id:'flash',free:a.providerId!==ids[1]}]}));
  const audit=await adapter.auditAutoFree({ownedOnly:true});
  assert.equal(audit.catalogCount,5);assert.equal(audit.routeCount,1);assert.equal(audit.manualCount,0);
+ assert.equal(audit.catalogCoverage.length,5);assert.deepEqual(audit.catalogCoverage.find(x=>x.providerId===ids[4]),{providerId:ids[4],catalogCount:1,sourceAccountCount:1,configuredAccountCount:1,routeCount:0});
  assert.deepEqual(audit.providers,[{providerId:ids[0],routeCount:1,accountCount:1}]);assert.equal(sends,0);
  for await(const _ of adapter.stream({model:'autofree-owned',messages:[{role:'user',content:'OK'}]})){}
  assert.equal(sends,1);

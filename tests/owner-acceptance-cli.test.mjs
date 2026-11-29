@@ -28,6 +28,10 @@ test('headless AutoFree audit sanitizes counts and refuses a channel before netw
  assert.deepEqual(result.autoFree,{state:'ready',catalogCount:9,routeCount:2,manualCount:0,errors:0,providers:[{providerId:'own_demo',routeCount:2,accountCount:1}]});
  assert.doesNotMatch(JSON.stringify(result),/SECRET/);
 });
+test('headless owned scope preserves only bounded channel counters',async()=>{
+ let calls=0;const result=await requestOwnerAcceptance({loginLink:'http://127.0.0.1:4444/?token=fixture-login',fetchImpl:async()=>++calls===1?new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=synthetic-session'}}):Response.json({ok:true,result:{state:'complete',mode:'owned-autofree-audit',autoFree:{sourcePackMounted:true,sourceRoster:[{providerId:'buddy',listed:1,invalidId:1,accountId:'PRIVATE_FIXTURE'}],catalogCoverage:[{providerId:'own_buddy',managementVisible:true,configuredAccountCount:0,private:'PRIVATE_FIXTURE'}]}}})});
+ assert.equal(result.autoFree.sourcePackMounted,true);assert.deepEqual(result.autoFree.sourceRoster,[{providerId:'buddy',listed:1,disabled:0,invalidId:1,ignored:0,accepted:0}]);assert.equal(result.autoFree.catalogCoverage[0].managementVisible,true);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_FIXTURE/);
+});
 test('headless report preserves only allowlisted scan issues and native stream stages',async()=>{
  let calls=0;
  const result=await requestOwnerAcceptance({loginLink:'http://127.0.0.1:4444/?token=fixture-login',fetchImpl:async()=>++calls===1?new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=synthetic-session'}}):Response.json({ok:true,result:{state:'complete',accounts:[{slot:1,providerId:'own_demo',state:'failed',phase:'STREAM_TEXT'},{slot:2,providerId:'own_demo',state:'failed',phase:'PRIVATE_FIXTURE'}],autoFree:{state:'ready',errors:1,issues:[{providerId:'own_demo',code:'SOURCE_CATALOG_UNAVAILABLE',count:1,raw:'PRIVATE_FIXTURE'},{providerId:'own_demo',code:'PRIVATE_FIXTURE',count:1}]}}})});
