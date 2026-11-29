@@ -192,12 +192,26 @@ test('AutoFree response and tool calls are rejected when owner marks the active 
 test('owned-only AutoFree audit neither reads nor replaces the external provider catalog',async()=>{
  const providerId='own_workbuddy-cn',id='one';let externalReads=0;
  const cfg=normalizeConfig({providers:[{id:providerId,protocol:'native-channel',enabled:true}],accounts:[{id,providerId,credentialRef:'driver:'+providerId+':'+id,enabled:true}]});
- const adapter=createNativeRouterAdapter({configStore:{get:()=>cfg},hostProviderInventory:{status:()=>({hostProviders:[{providerId:'external-fixture'}]}),listHostModels:async()=>{externalReads++;return {state:'ready',models:[{id:'external',free:true}]}}}});
+ const adapter=createNativeRouterAdapter({configStore:{get:()=>cfg},channelDrivers:new Map([[providerId,{generate:async()=>{throw Error('unexpected inference')}}]]),hostProviderInventory:{status:()=>({hostProviders:[{providerId:'external-fixture'}]}),listHostModels:async()=>{externalReads++;return {state:'ready',models:[{id:'external',free:true}]}}}});
  adapter.setAccountVerificationResolver(()=>true);adapter.setOwnedAccountCatalogResolver(async()=>({state:'ready',models:[{id:'own-free',free:true}]}));
  const initial=await adapter.auditAutoFree();assert.equal(externalReads,1);assert.equal(initial.routeCount,2);
  const before=adapter.autoFreeSnapshot();const owned=await adapter.auditAutoFree({ownedOnly:true});
  assert.equal(externalReads,1);assert.equal(owned.catalogCount,1);assert.equal(owned.routeCount,1);assert.equal(owned.providers[0].providerId,providerId);
  assert.deepEqual(adapter.autoFreeSnapshot(),before);
+});
+
+test('owned audit counts only official runnable routes, not manual marks or unavailable drivers',async()=>{
+ const ids=['own_workbuddy-cn','own_loomy','own_lingxi','own_qoder','own_mimo'];
+ const cfg=normalizeConfig({providers:ids.map(id=>({id,protocol:'native-channel',enabled:true})),accounts:ids.map((providerId,i)=>({id:'a'+i,providerId,credentialRef:'driver:'+providerId+':a'+i,enabled:true})),freePool:{models:[{providerId:ids[1],model:'flash',free:true}]}});
+ let sends=0;const generate=async()=>{sends++;return {text:'OK',finishReason:'stop',toolCalls:[]}};
+ const adapter=createNativeRouterAdapter({configStore:{get:()=>cfg},channelDrivers:new Map([[ids[0],{generate}],[ids[1],{generate}],[ids[2],{generate,modelAccessRestricted:true}],[ids[3],{generate,isSourceBridge:true,runtimeReady:false}]])});
+ adapter.setAccountVerificationResolver(()=>true);
+ adapter.setOwnedAccountCatalogResolver(async a=>({state:'ready',models:[{id:'flash',free:a.providerId!==ids[1]}]}));
+ const audit=await adapter.auditAutoFree({ownedOnly:true});
+ assert.equal(audit.catalogCount,5);assert.equal(audit.routeCount,1);assert.equal(audit.manualCount,0);
+ assert.deepEqual(audit.providers,[{providerId:ids[0],routeCount:1,accountCount:1}]);assert.equal(sends,0);
+ for await(const _ of adapter.stream({model:'autofree-owned',messages:[{role:'user',content:'OK'}]})){}
+ assert.equal(sends,1);
 });
 
 test('owned direct route avoids other providers and pins only exact model-bearing accounts',async()=>{

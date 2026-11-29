@@ -2,6 +2,18 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.174 ROUTE-01 审计一致性
+
+- 回归复现：目录5条、真实自有免费候选1条，旧审计错误报告5条。修复复用正式 ownedFreeTiers，专项56/56、全量976/976通过。该测试为模拟目录及驱动，不能代替生产推理证据。
+- 待 CI 合并、官方更新和生产只读审计；启动阶段曾出现审计失败的真实根因仍未证实。赠送专用扣费、Loomy回执及CodeArts/ZCode身份继续按台账推进，不重复领取或发起付费推理。
+
+## rc.173 正式发布与免费路由验收
+
+- PR #107 CI #380通过，main a78c383，官方CLI指定插件更新rc172→rc173退出0。DSH当时已关闭，使用原桌面程序正常启动，实际Owner任务可执行。初始全12账号在线记录过旧、0近期余额；首轮自有免费池审计failed，初始化后再次审计成功。实际原因尚未确认，不将启动窗口关联当成根因。
+- 正式owned-autofree-audit：目录233条、免费路由4条、手动标记0、扫描错误0；WB CN 1条/2账号，WB Global 3条/2账号。正式owned-autofree-route返回verified/DSH_HOST_ROUTE_COMPLETE、WB CN、失败0、跨渠道切换false；正式host-route workbuddy-global返回verified/DSH_HOST_ROUTE_COMPLETE。两次为官方免费限定最小推理，不把两条生产证据扩大为所有账号或模型均验证。历史跨渠道成功不被本轮无切换覆盖。
+- Loomy启动后唯一未取得近期在线的账号，单渠道真实inventory恢复online、真实身份与余额、赠送钱包为正、普通积分存在、10模型中6明确费率最低0.5、0零倍率，dailyQuotaObserved=false、giftRoutingReady=false。未重复领取。临时Owner授权均撤销。最终rc173 12/12近期在线、11/11余额近期更新、6/6额度周期近期更新、近期模型实证2/12，今日7成功3无任务1待确认、0失败。
+- 下一步不重复已经验证的WB推理；优先解决赠送专用硬消费约束，核查官方可支持能力或合法免费计划，不用普通余额测试。Loomy每日回执、CodeArts/ZCode真实名称仍未结案。纯台账记录不升版、不重启。
+
 ## rc.173 LOOMY-01 / ACT-01
 
 - rc172 PR #106 CI #377成功、main 8104398；官方CLI更新实际退出0，桌面应用菜单正常退出并启动，新增checkinEligibility真实返回claimable证明新版加载。CodeArts真实在线、11/11费率最低0.07、名称PROFILE_NAME_MISSING，签到资格恢复；赠送钱包已核验但当时可用赠送为零、普通积分存在。随后正式channel-activity codearts执行1次，confirmedSignins1、failed0、newlyCreditedRewards0。今日最终7成功3无任务1待确认，失败归零。Loomy正式只读activity-reconcile仍pending1，LOOMY_STATUS_UNAVAILABLE，禁止重发领取。

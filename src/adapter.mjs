@@ -287,7 +287,10 @@ export function createNativeRouterAdapter({configStore,fetchImpl=fetch,env=proce
     async refreshAutoFree(){await autoFreePool.refresh({force:true});catalog.invalidate();
       return autoFreePool.snapshot()},
     async auditAutoFree({ownedOnly=false}={}){
-     const snapshot=ownedOnly?await autoFreePool.scanOwned():await autoFreePool.refresh({force:true}),tiers=currentFreeTiers(snapshot,!ownedOnly),cfg=getConfig(snapshot,!ownedOnly);
+     const snapshot=ownedOnly?await autoFreePool.scanOwned():await autoFreePool.refresh({force:true});
+     // An owned audit must measure the exact same eligible routes as autofree-owned,
+     // not merely catalog candidates or user-declared free models.
+     const tiers=ownedOnly?ownedFreeTiers(snapshot):currentFreeTiers(snapshot),cfg=getConfig(snapshot,!ownedOnly);
      const providers=new Map(),accounts=new Map();
      for(const tier of tiers){
       if(!providers.has(tier.providerId)){providers.set(tier.providerId,{providerId:tier.providerId,routeCount:0,accountCount:0});accounts.set(tier.providerId,new Set())}
