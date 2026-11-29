@@ -1,6 +1,6 @@
 {
   "kind": "single-file-in-process-channel-runtime",
-  "nativeSourceSha256": "00d4042430cb340d33a441338d30a4f1f43681b78070ba177002344d1c608d25",
+  "nativeSourceSha256": "5943d587a1db24788c481de46dcf99eed33699e7e5cd0f68f19dd8bb40aaf0f8",
   "bundlerVersion": "0.25.12",
   "dshLlmVersion": "0.2.2-rc.3",
   "dependencies": {
@@ -11,8 +11,8 @@
     "@deepseek-ai/schemastery": "3.19.0"
   },
   "runtimeFile": "pack-runtime.mjs",
-  "bytes": 3102761,
-  "runtimeSha256": "dff417eab3bf74695af226e717e2cec89f317fd41eafeb8a24c6a76696b9bd64",
+  "bytes": 3103920,
+  "runtimeSha256": "38d3ba4c4a90b491ac6ccedde49a6753f7ac0772ff7643dcfbeb739c839bb03d",
   "extraProcesses": 0,
   "independentCredentialStore": true,
   "noBareRuntimeImports": true

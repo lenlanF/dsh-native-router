@@ -60081,7 +60081,7 @@ function parseActivity(item) {
     campaignId: readIdentifier(item, "campaignId"),
     type: readString6(item, "type"),
     title: readString6(item, "title"),
-    claimable: readBool3(item, "claimable"),
+    claimable: typeof item.claimable === "boolean" ? item.claimable : null,
     status: readString6(item, "status"),
     // 可领积分数：实测字段名是 `benefitAmount`（值 1000）。
     // 保留另两个候选名作兼容回退，取不到才为 0。
@@ -60093,14 +60093,15 @@ async function fetchCodeArtsOpsActivitiesDetailed(credential, fetcher = directFe
   const result = await signedSnapRequest("GET", url, credential, void 0, fetcher, renew);
   if (!result.ok) return { ok: false, message: result.message };
   const items = result.data.items;
-  if (!Array.isArray(items)) return { ok: false, message: "\u54CD\u5E94\u7F3A\u5C11 items \u5B57\u6BB5" };
+  if (!Array.isArray(items) || items.some(item => !item || typeof item !== "object" || Array.isArray(item) || typeof item.type !== "string" || !item.type.trim())) return { ok: false, diagnosticCode:"CODEARTS_ACTIVITY_SHAPE", message: "\u54CD\u5E94\u7F3A\u5C11 items \u5B57\u6BB5" };
   return {
     ok: true,
     activities: items.filter((item) => typeof item === "object" && item !== null && !Array.isArray(item)).map(parseActivity)
   };
 }
 function findDailyCheckinActivity(activities) {
-  return activities.find((activity) => activity.type === CODEARTS_DAILY_LOGIN_TYPE);
+  const daily = activities.filter(activity => activity.type === CODEARTS_DAILY_LOGIN_TYPE);
+  return daily.length > 1 ? null : daily[0];
 }
 /**
  * 读 CodeArts 的每日签到状态，形状对齐 WorkBuddy 那套（`todayCheckedIn` /
@@ -60114,18 +60115,17 @@ function findDailyCheckinActivity(activities) {
  */
 async function fetchCodeArtsCheckinStatus(credential, fetcher = directFetch, renew) {
   const infoResult = await fetchCodeArtsAccountInfoDetailed(credential, fetcher, renew);
-  if (!infoResult.ok) return null;
+  if (!infoResult.ok) return {diagnosticCode:"CODEARTS_PACKAGE_READ"};
   const info = infoResult.info;
-  if (!info.isCreditPackage) {
-    return { active: false, todayCheckedIn: false, todayCredit: 0 };
-  }
+  const credit = info.officialPlan?.credit;
+  if (credit === false) return { active: false, todayCheckedIn: false, todayCredit: 0 };
+  if (credit !== true) return {diagnosticCode:"CODEARTS_PACKAGE_SHAPE"};
   const activitiesResult = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher, renew);
-  if (!activitiesResult.ok) return null;
+  if (!activitiesResult.ok) return {diagnosticCode:activitiesResult.diagnosticCode === "CODEARTS_ACTIVITY_SHAPE" ? "CODEARTS_ACTIVITY_SHAPE" : "CODEARTS_ACTIVITY_READ"};
   const activity = findDailyCheckinActivity(activitiesResult.activities);
-  if (activity === void 0) {
-    return { active: false, todayCheckedIn: false, todayCredit: 0 };
-  }
-  const claimed = activity.claimable !== true && CLAIMED_STATUSES.includes(activity.status);
+  if (activity === void 0) return { active: false, todayCheckedIn: false, todayCredit: 0 };
+  if (!activity || typeof activity.claimable !== "boolean" || !activity.status || activity.claimable && (!activity.campaignId || CLAIMED_STATUSES.includes(activity.status))) return {diagnosticCode:"CODEARTS_ACTIVITY_SHAPE"};
+  const claimed = activity.claimable === false && CLAIMED_STATUSES.includes(activity.status);
   return {
     active: true,
     todayCheckedIn: claimed,
@@ -60155,10 +60155,11 @@ async function claimCodeArtsDailyCheckin(credential, fetcher = directFetch, rene
 async function claimCodeArtsDailyCheckinInner(credential, fetcher = directFetch, renew) {
   const infoResult = await fetchCodeArtsAccountInfoDetailed(credential, fetcher, renew);
   if (!infoResult.ok) {
-    return { kind: "failed", code: -1, message: `\u8D26\u6237\u4FE1\u606F\u67E5\u8BE2\u5931\u8D25\uFF1A${infoResult.message}` };
+    return { kind: "failed", code: -1, diagnosticCode:"CODEARTS_PACKAGE_READ" };
   }
   const info = infoResult.info;
-  if (!info.isCreditPackage) {
+  if (info.officialPlan?.credit !== true && info.officialPlan?.credit !== false) return {kind:"failed",diagnosticCode:"CODEARTS_PACKAGE_SHAPE"};
+  if (info.officialPlan.credit === false) {
     return {
       kind: "inactive",
       message: info.isTokenPackage ? "Token \u8BA1\u8D39\u8D26\u6237\uFF0C\u4E0D\u5728\u79EF\u5206\u6D3B\u52A8\u8303\u56F4" : "\u975E\u79EF\u5206\u8BA1\u8D39\u8D26\u6237\uFF0C\u4E0D\u5728\u79EF\u5206\u6D3B\u52A8\u8303\u56F4"
@@ -60166,12 +60167,13 @@ async function claimCodeArtsDailyCheckinInner(credential, fetcher = directFetch,
   }
   const activitiesResult = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher, renew);
   if (!activitiesResult.ok) {
-    return { kind: "failed", code: -1, message: `\u6D3B\u52A8\u5217\u8868\u67E5\u8BE2\u5931\u8D25\uFF1A${activitiesResult.message}` };
+    return { kind: "failed", code: -1, diagnosticCode:activitiesResult.diagnosticCode === "CODEARTS_ACTIVITY_SHAPE" ? "CODEARTS_ACTIVITY_SHAPE" : "CODEARTS_ACTIVITY_READ" };
   }
   const activity = findDailyCheckinActivity(activitiesResult.activities);
   if (activity === void 0) {
     return { kind: "inactive", message: "\u672A\u627E\u5230\u6BCF\u65E5\u7B7E\u5230\u6D3B\u52A8" };
   }
+  if (!activity || typeof activity.claimable !== "boolean" || !activity.status || activity.claimable && (!activity.campaignId || CLAIMED_STATUSES.includes(activity.status))) return {kind:"failed",diagnosticCode:"CODEARTS_ACTIVITY_SHAPE"};
   if (!activity.claimable) {
     return CLAIMED_STATUSES.includes(activity.status) ? { kind: "already-claimed", message: "\u4ECA\u5929\u5DF2\u9886\u53D6" } : { kind: "inactive", message: `\u5F53\u524D\u4E0D\u53EF\u9886\u53D6\uFF08status=${activity.status}\uFF09` };
   }

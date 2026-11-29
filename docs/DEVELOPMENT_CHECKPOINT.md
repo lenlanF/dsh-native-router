@@ -2,6 +2,13 @@
 
 此处记录工程证据和可复用方法，生产状态每轮重新读取。按 [自有渠道业务验收台账](CHANNEL_ACCEPTANCE_LEDGER.md) 的任务 ID 续跑，不再逐版重复已通过验收。
 
+## rc.172 ACT-01 / RELEASE
+
+- rc.171 PR #105 CI #374成功、main b77018f，官方CLI更新实际退出0，安装rc171。桌面退出菜单出现“当前正在运行的任务将会中断”确认框，已取消；本轮实际进程仍为原启动时间，未证明rc171运行时加载。禁止强制退出或重复安装。
+- 当日最终签到11条：Lingxi及WB CN两账号、TRAE、LobsterAI、Raccoon成功6，WB Global两账号及Qoder CN无任务3，Loomy有受理回执但LOOMY_WALLET_UNCONFIRMED，CodeArts STATUS_UNAVAILABLE。无新增领取。后台12/12近期在线、10/11余额近期更新、6/6周期近期更新，0过期。
+- CodeArts 官方套餐与活动读取原来合并返回null；缺少领取布尔和套餐资格时可能错误解释为未领取或无任务。修复明确布尔、唯一活动、活动结构和冲突校验，领取前重新确认；新增4个匿名分类与Owner资格状态。107项生成补丁，专项132/132、全量974/974。此次代码缺陷不能证明即为本日读取失败原因，仍需新运行时证据。
+- 下一步：通过CI合并，若当前宿主有活动任务则不强行重启，待安全重启后直接验收最新合并版本，不重复中间版本。Loomy额度回执、CodeArts真实姓名/套餐及赠送专用消费、ZCode主体仍未结案。
+
 ## rc.171 LOOMY-01 / RELEASE
 
 - rc.170 PR #104 CI #371通过，main c7b6b39；已实际使用桌面自带 `dsh plugin --profile desktop update dsh-native-router --depth 0 --reporter=append-only` 成功更新，应用菜单“退出”正常结束并重启桌面程序，真实inventory返回rc170新增诊断证明加载。未修改其他插件或豁免。另有其他插件版本兼容警告，不属于本项目。CodeArts真实在线、11/11费率最低0.07、赠送及普通积分存在、PROFILE_NAME_MISSING；ZCode真实在线、2目录无明确费率、无已确认免费计划、PROFILE_SUBJECT_MISSING。

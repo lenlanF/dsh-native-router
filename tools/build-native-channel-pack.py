@@ -642,6 +642,46 @@ function parseCredentialResponse(data) {""",
         'const resetAt = error.code === "QUOTA_EXCEEDED" ? nextUtc8DayStartMs() : Date.now() + Math.max(6e4, Number.isFinite(error.retryAfterMs) ? Math.min(error.retryAfterMs, 86400000) : 0);\n          await this.options.accountPool?.updateModelRateLimit(accountId, options.model, resetAt);\n        }\n        if (emitted || attempt === 2 || this.options.nextAccount === void 0) throw error;\n        const next = await this.options.nextAccount(options.model, tried);\n        if (next === void 0 || tried.has(next.accountId)) throw error;\n        accountId = next.accountId;\n        credential = next.credential;\n        if (isLoomyExpired(credential)) credential = await this.options.refresh(accountId) ?? credential;',
         'loomy-rate-window-honors-official-delay',
     ))
+    patches.append((
+        '    claimable: readBool3(item, "claimable"),\n    status: readString6(item, "status"),',
+        '    claimable: typeof item.claimable === "boolean" ? item.claimable : null,\n    status: readString6(item, "status"),',
+        'codearts-explicit-campaign-boolean',
+    ))
+    patches.append((
+        '  const items = result.data.items;\n  if (!Array.isArray(items)) return { ok: false, message:',
+        '  const items = result.data.items;\n  if (!Array.isArray(items) || items.some(item => !item || typeof item !== "object" || Array.isArray(item) || typeof item.type !== "string" || !item.type.trim())) return { ok: false, diagnosticCode:"CODEARTS_ACTIVITY_SHAPE", message:',
+        'codearts-campaign-list-shape',
+    ))
+    patches.append((
+        '  return activities.find((activity) => activity.type === CODEARTS_DAILY_LOGIN_TYPE);',
+        '  const daily = activities.filter(activity => activity.type === CODEARTS_DAILY_LOGIN_TYPE);\n  return daily.length > 1 ? null : daily[0];',
+        'codearts-unique-daily-campaign',
+    ))
+    patches.append((
+        '  if (!infoResult.ok) return null;\n  const info = infoResult.info;\n  if (!info.isCreditPackage) {\n    return { active: false, todayCheckedIn: false, todayCredit: 0 };\n  }\n  const activitiesResult = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher, renew);\n  if (!activitiesResult.ok) return null;\n  const activity = findDailyCheckinActivity(activitiesResult.activities);\n  if (activity === void 0) {\n    return { active: false, todayCheckedIn: false, todayCredit: 0 };\n  }\n  const claimed = activity.claimable !== true && CLAIMED_STATUSES.includes(activity.status);',
+        '  if (!infoResult.ok) return {diagnosticCode:"CODEARTS_PACKAGE_READ"};\n  const info = infoResult.info;\n  const credit = info.officialPlan?.credit;\n  if (credit === false) return { active: false, todayCheckedIn: false, todayCredit: 0 };\n  if (credit !== true) return {diagnosticCode:"CODEARTS_PACKAGE_SHAPE"};\n  const activitiesResult = await fetchCodeArtsOpsActivitiesDetailed(credential, fetcher, renew);\n  if (!activitiesResult.ok) return {diagnosticCode:activitiesResult.diagnosticCode === "CODEARTS_ACTIVITY_SHAPE" ? "CODEARTS_ACTIVITY_SHAPE" : "CODEARTS_ACTIVITY_READ"};\n  const activity = findDailyCheckinActivity(activitiesResult.activities);\n  if (activity === void 0) return { active: false, todayCheckedIn: false, todayCredit: 0 };\n  if (!activity || typeof activity.claimable !== "boolean" || !activity.status || activity.claimable && (!activity.campaignId || CLAIMED_STATUSES.includes(activity.status))) return {diagnosticCode:"CODEARTS_ACTIVITY_SHAPE"};\n  const claimed = activity.claimable === false && CLAIMED_STATUSES.includes(activity.status);',
+        'codearts-daily-status-proof',
+    ))
+    patches.append((
+        '  const info = infoResult.info;\n  if (!info.isCreditPackage) {\n    return {\n      kind: "inactive",',
+        '  const info = infoResult.info;\n  if (info.officialPlan?.credit !== true && info.officialPlan?.credit !== false) return {kind:"failed",diagnosticCode:"CODEARTS_PACKAGE_SHAPE"};\n  if (info.officialPlan.credit === false) {\n    return {\n      kind: "inactive",',
+        'codearts-claim-explicit-package',
+    ))
+    patches.append((
+        '  if (!activity.claimable) {\n    return CLAIMED_STATUSES.includes(activity.status)',
+        '  if (!activity || typeof activity.claimable !== "boolean" || !activity.status || activity.claimable && (!activity.campaignId || CLAIMED_STATUSES.includes(activity.status))) return {kind:"failed",diagnosticCode:"CODEARTS_ACTIVITY_SHAPE"};\n  if (!activity.claimable) {\n    return CLAIMED_STATUSES.includes(activity.status)',
+        'codearts-claim-recheck-campaign',
+    ))
+    patches.append((
+        'if (!infoResult.ok) {\n    return { kind: "failed", code: -1, message: `\\u8D26\\u6237\\u4FE1\\u606F\\u67E5\\u8BE2\\u5931\\u8D25\\uFF1A${infoResult.message}` };',
+        'if (!infoResult.ok) {\n    return { kind: "failed", code: -1, diagnosticCode:"CODEARTS_PACKAGE_READ" };',
+        'codearts-claim-package-read-diagnostic',
+    ))
+    patches.append((
+        'if (!activitiesResult.ok) {\n    return { kind: "failed", code: -1, message: `\\u6D3B\\u52A8\\u5217\\u8868\\u67E5\\u8BE2\\u5931\\u8D25\\uFF1A${activitiesResult.message}` };',
+        'if (!activitiesResult.ok) {\n    return { kind: "failed", code: -1, diagnosticCode:activitiesResult.diagnosticCode === "CODEARTS_ACTIVITY_SHAPE" ? "CODEARTS_ACTIVITY_SHAPE" : "CODEARTS_ACTIVITY_READ" };',
+        'codearts-claim-activity-read-diagnostic',
+    ))
     # Preserve explicit official daily quota accounting; reject missing/null
     # numeric fields that the vendor's generic Number() coerces to zero.
     patches.append((

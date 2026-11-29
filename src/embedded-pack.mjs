@@ -4,7 +4,7 @@ import {sourceAccountOpaqueId} from './source-account-ref.mjs';
 import {publicAccountName,upstreamCheckedInToday,credentialPublicIdentity,publicMaskedPhone} from './account-facts.mjs';
 import {sourceAccountFacts} from './source-account-facts.mjs';
 import {readZcodePublicProfile} from './channels/zcode-profile.mjs';
-import {safeProfileDiagnostic} from './public-diagnostics.mjs';
+import {safeProfileDiagnostic,safeCheckinDiagnostic} from './public-diagnostics.mjs';
 import {installSourceAccountSelection} from './source-account-selection.mjs';
 import {ownCredentialRef} from './credential-ref.mjs';
 import {startRaccoonAuthorizeFlow} from './channels/raccoon-authorize.mjs';
@@ -966,6 +966,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
            todayCheckedIn:upstreamCheckedInToday(exact,today),
            ...(dailyEvidence?{dailyQuotaEvidence:dailyEvidence,dailyCycleDate}:{}),
            ...(dailyDiagnostic?{dailyDiagnostic}:{}),
+           ...(providerId==='codearts'&&safeCheckinDiagnostic(exact?.diagnosticCode)?{checkinDiagnostic:exact.diagnosticCode}:{}),
            ...(typeof exact?.claimable==='boolean'?{claimable:exact.claimable}:{}),
            ...(exact?.noClaimablePlans===true?{noClaimablePlans:true}:{}),
            ...freeReward,
