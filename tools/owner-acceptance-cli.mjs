@@ -24,6 +24,10 @@ function safeReport(raw){
   if(['MISSING_FINISH','MAX_TOKENS','TOOL_CALLS','NO_TEXT','UNEXPECTED_FINISH'].includes(x.hostPhase))item.hostPhase=x.hostPhase;
   for(const k of ['connection','modelState','balanceState','membershipState','usageState','catalogState'])if(x[k]!==undefined)item[k]=state(x[k]);
   for(const k of ['hasProfile','hasBalance','hasBalanceUnit','hasRollingQuota','hasMembershipQuota','quotaObserved','giftWalletVerified','giftWalletPartial','giftCreditAvailable','ordinaryCreditObserved','unclassifiedCreditObserved','giftRoutingReady','zcodeStatusObserved','zcodeBalanceObserved','zcodeGiftConfirmed','zcodeGiftRoutable','loomyGiftConfirmed','dailyQuotaObserved'])if(typeof x[k]==='boolean')item[k]=x[k];
+  if(['codearts','own_codearts'].includes(x.providerId)){
+   for(const k of ['codeartsPlanKind','codeartsNamedPlanKind'])if(x[k]!==undefined)item[k]=['experience','paid'].includes(x[k])?x[k]:'unknown';
+   for(const k of ['codeartsPlanFlagsKnown','codeartsPlanStatusActive'])if(typeof x[k]==='boolean')item[k]=x[k];
+  }
   for(const k of ['quotaWindowCount','freeCandidates','advertisedCount','knownRateCount','zeroRateCount','zcodePlanBuckets','zcodeFlashBuckets','zcodePreviewStartPlans'])if(Number.isSafeInteger(x[k]))item[k]=count(x[k]);
   if(typeof x.lowestMultiplier==='number'&&Number.isFinite(x.lowestMultiplier)&&x.lowestMultiplier>=0&&x.lowestMultiplier<=100)item.lowestMultiplier=x.lowestMultiplier;
   if(['CATALOG','DRIVER_PRECHECK','ENTITLEMENT_READ','STREAM_OPEN','STREAM_READ','STREAM_FIRST_EVENT','STREAM_REASONING','STREAM_TEXT','STREAM_FINISH'].includes(x.phase))item.phase=x.phase;

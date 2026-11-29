@@ -42,6 +42,16 @@ test('headless inventory accepts only bounded numeric pricing summaries',async()
  let calls=0;const r=await requestOwnerAcceptance({loginLink:'http://127.0.0.1:4444/?token=fixture-login',fetchImpl:async()=>++calls===1?new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=synthetic-session'}}):Response.json({ok:true,result:{state:'complete',accounts:[{slot:1,providerId:'codearts',state:'observed',knownRateCount:11,zeroRateCount:0,lowestMultiplier:0.003},{slot:2,providerId:'own_demo',state:'observed',lowestMultiplier:'PRIVATE_FIXTURE'}]}})});
  assert.equal(r.accounts[0].knownRateCount,11);assert.equal(r.accounts[0].zeroRateCount,0);assert.equal(r.accounts[0].lowestMultiplier,0.003);assert.equal(r.accounts[1].lowestMultiplier,undefined);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_FIXTURE/);
 });
+test('headless inventory preserves bounded CodeArts plan evidence without leaking private plan text',async()=>{
+ let calls=0;
+ const r=await requestOwnerAcceptance({loginLink:'http://127.0.0.1:4444/?token=fixture-login',fetchImpl:async()=>++calls===1?new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=synthetic-session'}}):Response.json({ok:true,result:{state:'complete',accounts:[
+ {slot:1,providerId:'codearts',state:'observed',codeartsPlanKind:'experience',codeartsNamedPlanKind:'experience',codeartsPlanFlagsKnown:true,codeartsPlanStatusActive:true,planName:'PRIVATE_FIXTURE'},
+ {slot:2,providerId:'own_codearts',state:'observed',codeartsPlanKind:'PRIVATE_FIXTURE',codeartsNamedPlanKind:'paid',codeartsPlanFlagsKnown:'PRIVATE_FIXTURE',codeartsPlanStatusActive:false},
+ {slot:3,providerId:'own_demo',state:'observed',codeartsPlanKind:'experience',codeartsPlanFlagsKnown:true}]}})});
+ assert.deepEqual(r.accounts[0],{slot:1,providerId:'codearts',state:'observed',codeartsPlanKind:'experience',codeartsNamedPlanKind:'experience',codeartsPlanFlagsKnown:true,codeartsPlanStatusActive:true});
+ assert.equal(r.accounts[1].codeartsPlanKind,'unknown');assert.equal(r.accounts[1].codeartsNamedPlanKind,'paid');assert.equal(r.accounts[1].codeartsPlanFlagsKnown,undefined);assert.equal(r.accounts[1].codeartsPlanStatusActive,false);
+ assert.equal(r.accounts[2].codeartsPlanKind,undefined);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_FIXTURE/);
+});
 test('client refuses external destinations, missing consent and rejected authentication before execution',async()=>{
  let calls=0;const fetchImpl=async()=>{calls++;return new Response(null,{status:401})};
  await assert.rejects(requestOwnerAcceptance({loginLink:'https://example.invalid/?token=x',fetchImpl}));
