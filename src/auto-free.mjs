@@ -7,6 +7,8 @@ const ID=/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
 const MODEL=/^[^\u0000-\u001f]{1,160}$/;
 const OWN=new Set(SOURCE_PACK_PROVIDERS);
 const isId=value=>typeof value==='string'&&ID.test(value);
+// Source account identifiers are opaque, not provider identifiers.
+const isSourceAccountId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(value);
 const isModel=value=>typeof value==='string'&&MODEL.test(value)&&value.trim()!=='';
 const zero=value=>typeof value==='number'&&Number.isFinite(value)&&value===0||
   typeof value==='string'&&value.trim()!==''&&Number(value)===0;
@@ -177,7 +179,7 @@ export function createAutoFreePool({hostProviderInventory,ownedPack,getConfig,
    if(accounts?.state==='ready'&&Array.isArray(accounts.accounts)){
     const byProvider=new Map();
     for(const row of accounts.accounts){
-     if(row?.enabled!==true||!OWN.has(row.providerId)||!isId(row.id))continue;
+      if(row?.enabled!==true||!OWN.has(row.providerId)||!isSourceAccountId(row.id))continue;
      const safeRef=sourceAccountOpaqueId(row.providerId,row.id);
      if(ignoredIds.has(safeRef)&&!configuredIds.has(safeRef))continue;
      const fullId=targetProvider(row.providerId,safeRef);

@@ -123,6 +123,16 @@ test('independently logged in source accounts enter AutoFree automatically, with
  await pool.refresh({force:true});
  assert.equal(pool.tiers().length,0);
 });
+test('source roster accepts valid numeric-leading and long account IDs without loosening provider validation',async()=>{
+ const ids=['7f8b4240-1234-4567-8888-123456789abc','a'.repeat(100)];
+ const config=normalizeConfig({embeddedPack:{enabled:true}});
+ const ownedPack={status:()=>({state:'mounted',experimentalMultiAccountProviders:['buddy','trae']}),listAccounts:async()=>({state:'ready',accounts:[{providerId:'buddy',id:ids[0],enabled:true},{providerId:'trae',id:ids[1],enabled:true},{providerId:'raccoon',id:'bad/id',enabled:true},{providerId:'qodercn',id:'x'.repeat(101),enabled:true},{providerId:'lobsterai',id:'disabled',enabled:false}]}),listModels:async()=>({state:'ready',models:[{id:'unknown-price'}]})};
+ const pool=createAutoFreePool({getConfig:()=>config,ownedPack});const result=await pool.scanOwned();
+ assert.deepEqual(result.catalog.map(m=>m.providerId),['own_buddy','own_trae']);
+ assert.deepEqual(result.sourceAccounts.map(a=>a.accountId).sort(),[sourceAccountOpaqueId('buddy',ids[0]),sourceAccountOpaqueId('trae',ids[1])].sort());
+ assert.equal(result.models.length,0,'account identifier validity is not free-price evidence');
+ assert.doesNotMatch(JSON.stringify(result),/7f8b4240|aaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
+});
 test('AutoFree routing switches between providers without persisted model chains or secrets',async()=>{
  const config=normalizeConfig({});
  const host={
