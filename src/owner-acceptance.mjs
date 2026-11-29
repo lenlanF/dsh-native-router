@@ -145,7 +145,7 @@ export function createOwnerAcceptance({configStore,accountCenter,checkinCenter,o
            row.zcodeGiftConfirmed=probe.balanceState==='available'&&Number.isFinite(probe.giftedBalance)&&probe.giftedBalance>=1024;
           if(account.providerId==='own_zcode')row.zcodeGiftRoutable=false;
          if(account.providerId==='own_loomy'||Number.isFinite(probe.loomyDailyGift)||probe.dailyQuotaEvidence){
-          row.loomyGiftConfirmed=probe.balanceState==='available'&&Number.isFinite(probe.loomyDailyGift)&&probe.loomyDailyGift>=2000;
+          row.loomyGiftConfirmed=probe.balanceState==='available'&&Number.isFinite(probe.loomyDailyGift)&&probe.loomyDailyGift>0;
           const q=probe.dailyQuotaEvidence;
           row.dailyQuotaObserved=Boolean(q&&['quota','balance','consumed'].every(k=>Number.isFinite(q[k])&&q[k]>=0)&&q.quota>0&&Math.abs(q.quota-q.balance-q.consumed)<1e-6);
          }

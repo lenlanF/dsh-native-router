@@ -847,6 +847,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
        }catch{return null}
        finally{clearTimeout(timer)}
      };
+     const observationStartedAt=Date.now();
      const [identities,statuses,balances]=await Promise.all([
        invoke('identity'),invoke('status'),invoke('balances')]);
      if(scope!==mountedScope()||(!identities&&!statuses&&!balances))
@@ -892,7 +893,7 @@ export function createEmbeddedChannelPack({ctx,getConfig,env=process.env,
         const exact=statusRow?.status&&typeof statusRow.status==='object'
           &&!Array.isArray(statusRow.status)?statusRow.status:null;
         const facts=sourceAccountFacts({providerId,identity:identityMap.get(accountId),
-          statusRow,balanceRow,observedAt:Date.now()});
+          statusRow,balanceRow,observedAt:providerId==='loomy'?observationStartedAt:Date.now()});
         // Explicit public fields already supplied at login may be retained in
         // our own exact-account credential. Only use them after live auth;
         // do not infer identities from opaque IDs or consult the original app.

@@ -80,7 +80,16 @@ export function sourceAccountFacts({providerId,identity,statusRow,balanceRow,
   const exactBuckets=(names,expectedUnit)=>!balanceRow?.error&&balanceValue!==null&&packages.length===names.length&&names.every(name=>packages.filter(p=>p?.name===name).length===1)&&packages.every(p=>p.unit===expectedUnit&&numeric(p.remaining)!==null&&p.active!==false);
   if(providerId==='loomy'&&exactBuckets(['每日赠送','永久积分'],'积分')){
     const gift=packages.find(p=>p.name==='每日赠送').remaining,ordinary=packages.find(p=>p.name==='永久积分').remaining;
-    giftWallet=giftWalletFacts({balance:balanceValue,gift,ordinary,now:observedAt});
+    // Official daily sign-in points expire at the provider's UTC+8 day boundary.
+    // A stale explicit cycle cannot authenticate a new day's gift. Missing
+    // cycle metadata still permits wallet display, never a claim receipt.
+    const dayMs=86400000,offset=28800000;
+    const day=new Date(observedAt+offset).toISOString().slice(0,10);
+    const cycle=typeof status?.dailyCycleDate==='string'?status.dailyCycleDate:'';
+    if(!cycle||cycle.slice(0,10)===day&&/^\d{4}-\d{2}-\d{2}(?:$|T| )/.test(cycle)){
+      const end=(Math.floor((observedAt+offset)/dayMs)+1)*dayMs-offset;
+      giftWallet=giftWalletFacts({balance:balanceValue,gift,ordinary,now:observedAt,expiryKnown:true,expiresAt:end});
+    }
   }
   if(providerId==='codearts'&&!balanceRow?.error&&balanceValue!==null
      &&packages.some(p=>p?.name==='总积分包'&&p.remaining===balanceValue)

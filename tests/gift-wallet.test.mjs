@@ -36,6 +36,14 @@ test('Loomy requires exactly reconciled official buckets; duplicates or mismatch
  assert.equal(read([...packages,packages[0]],4100).loomyDailyGift,undefined);
  assert.equal(read(packages,2101).loomyDailyGift,undefined);
 });
+test('Loomy daily gift expires at Beijing midnight, even within the usual 180s freshness window',()=>{
+ const at=Date.parse('2026-11-28T15:59:50Z'),end=Date.parse('2026-11-28T16:00:00Z');
+ const read=cycle=>sourceAccountFacts({providerId:'loomy',observedAt:at,statusRow:{status:{active:true,dailyCycleDate:cycle}},balanceRow:{balance:{total:125,packages:[{name:'每日赠送',unit:'积分',remaining:25},{name:'永久积分',unit:'积分',remaining:100}]}}});
+ const facts=read('2026-11-28');assert.equal(facts.giftedBalance,25);assert.equal(facts.giftExpiresAt,end);assert.equal(facts.giftExpiryKnown,true);
+ assert.equal(publicGiftWallet(facts,facts,{now:end-1}).giftedBalance,25);assert.equal(publicGiftWallet(facts,facts,{now:end}).giftCreditState,'unconfirmed');
+ assert.equal(read('2026-11-27').giftCreditState,'unconfirmed');assert.equal(read('bad').giftCreditState,'unconfirmed');
+ assert.equal(read('').giftedBalance,25);assert.equal(read('').giftExpiresAt,end);
+});
 test('Raccoon daily points are a distinct gift wallet, never the aggregate or ambiguous rewards',()=>{
  const daily={name:'每日积分',unit:'积分',remaining:300},paid={name:'充值积分',unit:'积分',remaining:100},reward={name:'奖励积分',unit:'积分',remaining:50};
  const read=(packages,total)=>sourceAccountFacts({providerId:'raccoon',observedAt:now,balanceRow:{balance:{total,packages}}});

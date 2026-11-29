@@ -47,6 +47,18 @@ test('Loomy daily limit/remaining pair and legacy wallet are reconciled without 
  for(const data of [{balance:null,dailyBalance:20},{balance:100},{balance:100,dailyBalance:null},{balance:100,dailyBalance:20,availableBalance:999},{balance:100,dailyBalance:20,dailyRemainingPoints:10}])assert.equal(await read(data),null);
  assert.equal((await read({balance:100,dailyBalance:0})).daily,0);
 });
+test('Loomy daily eligibility requires an explicit valid cycle, not merely a missing date',async()=>{
+ const src=file('vendor/channel-pack/pack-native.js').toString('utf8');
+ const a=src.indexOf('async function fetchLoomyCheckinStatus('),b=src.indexOf('async function fetchZcodeCheckinStatus(',a);
+ const read=new Function('fetchLoomyCreditDetail','sanitizingFetch',src.slice(a,b)+'\nreturn fetchLoomyCheckinStatus;')(async c=>c,undefined);
+ const today=new Date(Date.now()+28800000).toISOString().slice(0,10),yesterday=new Date(Date.now()+28800000-86400000).toISOString().slice(0,10);
+ for(const cycle of ['', 'bad', '2026-02-30', '9999-01-01',today+'wrong']){
+  const r=await read({daily:20,dailyCycleDate:cycle},{});assert.equal(r.todayCheckedIn,null);assert.equal(r.claimable,undefined);
+ }
+ const yes=await read({daily:20,dailyCycleDate:today},{});assert.equal(yes.todayCheckedIn,true);assert.equal(yes.claimable,false);
+ const prior=await read({daily:0,dailyCycleDate:yesterday},{});assert.equal(prior.todayCheckedIn,false);assert.equal(prior.claimable,true);
+});
+
 test('CodeArts signed current-user profile recovers missing identity, rejects foreign subjects and never emits internal ID',async()=>{
  const source=file('vendor/channel-pack/pack-native.js').toString('utf8');
  const start=source.indexOf('async function nativeRouterCodeartsProfile('),end=source.indexOf('async function fetchCodeArtsAccountInfoDetailed(',start);
@@ -116,7 +128,7 @@ test('the DSH-native bundle is deterministically derived from unchanged pinned M
   const crlf=Buffer.from(original.toString('utf8').replace(/\n/g,'\r\n'),'utf8');
   assert.equal(sha(canonicalText(crlf)),sha(original));
  assert.equal(sha(bundled),native.generatedSha256);
-    assert.equal(native.patches.length,98);assert.ok(native.patches.includes('codearts-retain-official-plan-facts'));assert.ok(native.patches.includes('lobster-official-action-eligibility'));assert.ok(native.patches.includes('loomy-strict-daily-quota-evidence'));assert.ok(native.patches.includes('trae-explicit-official-daily-booleans'));assert.ok(native.patches.includes('loomy-sms-sender-requires-existing-owned-account'));
+    assert.equal(native.patches.length,99);assert.ok(native.patches.includes('codearts-retain-official-plan-facts'));assert.ok(native.patches.includes('lobster-official-action-eligibility'));assert.ok(native.patches.includes('loomy-strict-daily-quota-evidence'));assert.ok(native.patches.includes('trae-explicit-official-daily-booleans'));assert.ok(native.patches.includes('loomy-sms-sender-requires-existing-owned-account'));
     for(const patch of ['lobster-official-status-renewal','lobster-renewal-cooldown','lobster-wire-official-read-renewal'])assert.ok(native.patches.includes(patch));
     assert.ok(native.patches.includes('loomy-sms-submit-refuses-cross-provider-credential-overwrite'));
    assert.ok(native.patches.includes('codearts-exact-official-credit-ratio'));
