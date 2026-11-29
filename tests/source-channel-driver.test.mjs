@@ -159,11 +159,15 @@ test('Loomy daily gift is independently visible and is not a zero-rate assertion
  assert.equal(rows[0].giftAllowance,'loomy-daily-gift');assert.equal(freeEvidence(rows[0],'own_loomy'),null);
  assert.equal(freeEvidence(rows[1],'own_loomy'),null,'other models never inherit gifted allowance');
  gift=100;total=22000;
- assert.equal(freeEvidence((await driver.listModels({account}))[0],'own_loomy'),null,
-   'large paid permanent balance cannot replace insufficient daily free gift');
+ const smallGift=(await driver.listModels({account}))[0];
+ assert.equal(smallGift.giftAllowance,'loomy-daily-gift','any verified positive daily gift is informational');
+ assert.equal(smallGift.giftRouteState,'cost_bound_unverified');
+ assert.equal(freeEvidence(smallGift,'own_loomy'),null);
+ gift=0;assert.equal((await driver.listModels({account}))[0].giftAllowance,undefined);
  gift=5000;authenticated=false;
- assert.equal(freeEvidence((await driver.listModels({account}))[0],'own_loomy'),null,
-   'no authentic gift evidence, no billing-risk inference');
+ const unauthenticated=(await driver.listModels({account}))[0];
+ assert.equal(unauthenticated.giftAllowance,undefined);
+ assert.equal(freeEvidence(unauthenticated,'own_loomy'),null);
  assert.equal(src.calls.length,0);
 });
 
