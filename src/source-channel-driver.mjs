@@ -277,7 +277,7 @@ export function createSourceChannelDriver({providerId,embeddedPack,accountProvid
         &&result.models?.some(row=>row?.id==='spark-x2.6')){
         const facts=await readLiveFacts(account,{includeActivities:false,signal}).catch(()=>null);
         giftedLoomy=facts?.authVerified===true&&facts.balanceState==='available'
-          &&Number.isFinite(facts.loomyDailyGift)&&facts.loomyDailyGift>=2000;
+           &&Number.isFinite(facts.loomyDailyGift)&&facts.loomyDailyGift>0;
       }
       // Preserve vetted zero-price/free facts from this plugin's isolated
      // source pack: dropping them prevented safe real free-model testing.

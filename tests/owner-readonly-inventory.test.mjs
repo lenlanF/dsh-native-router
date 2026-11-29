@@ -34,6 +34,17 @@ test('read-only inventory refuses stale official auth, guessed free catalog and 
  assert.equal(r.exactOfficialRateCount,2);
  assert.equal(r.officialFreeCandidates,1);
 });
+test('inventory agrees with official routing evidence for gift-only and contradictory models',async()=>{
+ const driver={refreshAccountStatus:async()=>({state:'ready',authVerified:true}),listModels:async()=>[
+  {id:'gift',giftAllowance:'loomy-daily-gift',upstreamFreeLabel:true},
+  {id:'legacy-gift',freeAllowance:'loomy-daily-gift',upstreamFreeLabel:true},
+  {id:'paid',upstreamFreeLabel:true,costMultiplier:0.5},
+  {id:'conflicting',upstreamFreeLabel:true},{id:'conflicting',isFree:false},
+  {id:'zero',giftAllowance:'loomy-daily-gift',priceSource:'loomy-official-model-name-ratio',costMultiplier:0},
+ ]};
+ const r=await ownerReadOnlyInventory({account:{providerId:'own_loomy'},driver});
+ assert.equal(r.advertisedCount,5);assert.equal(r.officialFreeCandidates,1);assert.equal(r.exactOfficialZeroRateCount,1);
+});
 test('ZCode inventory distinguishes current grant preview from fully confirmed safe gift',async()=>{
  const account={providerId:'own_zcode'};
  const driver={refreshAccountStatus:async()=>({state:'ready',authVerified:true,

@@ -1,5 +1,6 @@
 // One-time in-Host official account/model inventory. Read-only: no generation,
 // claim, checkin, changes to credentials or external gateway.
+import {freeEvidence} from './auto-free.mjs';
 const eligibleRate=(row,providerId)=>(providerId==='codearts'||providerId==='own_codearts'?row?.priceSource==='codearts-official-credit-ratio':['own_loomy','loomy'].includes(providerId)?row?.priceSource==='loomy-official-model-name-ratio':false)
   &&typeof row.costMultiplier==='number'&&Number.isFinite(row.costMultiplier)
   &&row.costMultiplier>=0&&row.costMultiplier<=100;
@@ -50,11 +51,10 @@ export async function ownerReadOnlyInventory({account,driver,signal}={}){
     const id=row.id.trim();
     const official=eligibleRate(row,account.providerId);
     const zero=official&&row.costMultiplier===0;
-    const free=account.providerId!=='own_zcode'&&row.accessRestriction!=='OFFICIAL_CLIENT_ONLY'&&row.freeAllowance!=='loomy-daily-gift'&&(zero||row.priceSource==='loomy-official-model-name-ratio'&&row.costMultiplier===0||row.upstreamFreeLabel===true||row.isFree===true||row.free===true);
-    const entry=unique.get(id)??{official:false,zero:false,free:false,positive:false};
+    const entry=unique.get(id)??{official:false,zero:false,rows:[],positive:false};
     entry.official||=official;
     entry.zero||=zero;
-    entry.free||=free;
+    entry.rows.push(row);
     // A conflicting signed positive ratio for this same model ID must win
     // over a stale zero/label. Never advertise an ambiguous model as free.
     entry.positive||=official&&row.costMultiplier>0;
@@ -64,7 +64,7 @@ export async function ownerReadOnlyInventory({account,driver,signal}={}){
   // response and never grant authority to bill or auto-claim.
   const entries=[...unique.values()];
   const exactZero=entries.filter(entry=>entry.zero&&!entry.positive).length;
-  const distinctFree=entries.filter(entry=>entry.free&&!entry.positive).length;
+  const distinctFree=entries.filter(entry=>entry.rows.some(row=>freeEvidence(row,account.providerId,entry.rows))).length;
   const result={state:'observed',code:authVerified?'OFFICIAL_ACCOUNT_AND_CATALOG':
     'OFFICIAL_ACCOUNT_UNCONFIRMED',authVerified,authProofType,
     advertisedCount:unique.size,
