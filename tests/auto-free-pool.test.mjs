@@ -131,6 +131,8 @@ test('source roster accepts valid numeric-leading and long account IDs without l
  assert.deepEqual(result.catalog.map(m=>m.providerId),['own_buddy','own_trae']);
  assert.deepEqual(result.sourceAccounts.map(a=>a.accountId).sort(),[sourceAccountOpaqueId('buddy',ids[0]),sourceAccountOpaqueId('trae',ids[1])].sort());
  assert.equal(result.models.length,0,'account identifier validity is not free-price evidence');
+ assert.equal(result.sourcePackMounted,true);
+ assert.deepEqual(result.sourceRoster,[{providerId:'buddy',listed:1,disabled:0,invalidId:0,ignored:0,accepted:1},{providerId:'lobsterai',listed:1,disabled:1,invalidId:0,ignored:0,accepted:0},{providerId:'qodercn',listed:1,disabled:0,invalidId:1,ignored:0,accepted:0},{providerId:'raccoon',listed:1,disabled:0,invalidId:1,ignored:0,accepted:0},{providerId:'trae',listed:1,disabled:0,invalidId:0,ignored:0,accepted:1}]);
  assert.doesNotMatch(JSON.stringify(result),/7f8b4240|aaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
 });
 test('AutoFree routing switches between providers without persisted model chains or secrets',async()=>{

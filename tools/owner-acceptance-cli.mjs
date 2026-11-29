@@ -47,6 +47,12 @@ function safeReport(raw){
      ...(typeof x.code==='string'&&/^[A-Z][A-Z0-9_]{0,47}$/.test(x.code)?{code:x.code}:{})}));
  if(raw.autoFree&&typeof raw.autoFree==='object')out.autoFree={state:state(raw.autoFree.state),catalogCount:count(raw.autoFree.catalogCount),routeCount:count(raw.autoFree.routeCount),manualCount:count(raw.autoFree.manualCount),errors:count(raw.autoFree.errors),providers:(Array.isArray(raw.autoFree.providers)?raw.autoFree.providers:[]).slice(0,128).filter(x=>providerPattern.test(x?.providerId??'')).map(x=>({providerId:x.providerId,routeCount:count(x.routeCount),accountCount:count(x.accountCount)}))};
  if(out.autoFree&&Array.isArray(raw.autoFree.issues)&&raw.autoFree.issues.length)out.autoFree.issues=raw.autoFree.issues.filter(x=>providerPattern.test(x?.providerId??'')&&['HOST_CATALOG_UNAVAILABLE','ACCOUNT_CATALOG_UNAVAILABLE','SOURCE_ACCOUNT_SCOPE_UNVERIFIED','SOURCE_CATALOG_UNAVAILABLE','SOURCE_ROSTER_UNAVAILABLE','SCAN_UNAVAILABLE'].includes(x.code)).slice(0,128).map(x=>({providerId:x.providerId,code:x.code,count:count(x.count)}));
+ if(out.autoFree&&typeof raw.autoFree.sourcePackMounted==='boolean'){
+  out.autoFree.sourcePackMounted=raw.autoFree.sourcePackMounted;
+  const safeRows=(rows,keys)=>(Array.isArray(rows)?rows:[]).filter(x=>providerPattern.test(x?.providerId??'')).slice(0,128).map(x=>({providerId:x.providerId,...Object.fromEntries(keys.map(k=>[k,count(x[k])]))}));
+  out.autoFree.sourceRoster=safeRows(raw.autoFree.sourceRoster,['listed','disabled','invalidId','ignored','accepted']);
+  out.autoFree.catalogCoverage=safeRows(raw.autoFree.catalogCoverage,['catalogCount','sourceAccountCount','configuredAccountCount','routeCount']).map(x=>({...x,managementVisible:raw.autoFree.catalogCoverage.some(r=>r.providerId===x.providerId&&r.managementVisible===true)}));
+ }
  if(raw.ownedRoute&&typeof raw.ownedRoute==='object'){
   const r=raw.ownedRoute;out.ownedRoute={state:state(r.state),failedAttempts:count(r.failedAttempts),failedProviderCount:count(r.failedProviderCount),crossChannelSwitch:r.crossChannelSwitch===true,
    ...(providerPattern.test(r.completedProvider??'')?{completedProvider:r.completedProvider}:{}),...(typeof r.code==='string'&&/^[A-Z][A-Z0-9_]{0,47}$/.test(r.code)?{code:r.code}:{})};

@@ -16,7 +16,7 @@ function fixture(overrides={}){
  const checkinCenter={snapshot:()=>({accounts:[{providerId:'own_demo',enabled:true,checkinSupported:true}]}),refreshSources:async()=>{},runActivityChannel:async channel=>{
    calls.push(['claim',channel]);return {summary:{attempted:1,confirmedSignins:1,newlyCreditedRewards:0,pendingAccounts:0,failedAccounts:0,noTaskAccounts:0}};
  }};
- const service=createOwnerAcceptance({configStore:{get:()=>structuredClone(cfg)},accountCenter,checkinCenter,adapter:overrides.adapter,llm:overrides.llm,now:()=>1000});
+ const service=createOwnerAcceptance({configStore:{get:()=>structuredClone(cfg)},accountCenter,checkinCenter,adapter:overrides.adapter,llm:overrides.llm,ownedDirectory:overrides.ownedDirectory,now:()=>1000});
  return {service,calls,setCfg:value=>{cfg=value}};
 }
 const done=async service=>{for(let i=0;i<40;i++){const r=service.snapshot();if(r.state!=='running')return r;await new Promise(r=>setImmediate(r))}throw Error('job not settled')};
@@ -36,6 +36,12 @@ test('autofree audit invokes the real routing candidate audit without inference 
  assert.equal(r.state,'complete');assert.equal(auditCalls,1);assert.deepEqual(f.calls,[]);
  assert.deepEqual(r.autoFree,{state:'ready',catalogCount:8,routeCount:2,manualCount:1,errors:0,providers:[{providerId:'own_demo',routeCount:2,accountCount:1}]});
  assert.throws(()=>f.service.start({requestId:'b'.repeat(32),mode:'autofree-audit',channel:'own_demo',consent:true}));
+});
+test('owned audit distinguishes management-only directory without exposing account IDs',async()=>{
+ const f=fixture({adapter:{auditAutoFree:async()=>({state:'ready',catalogCount:1,routeCount:0,errors:0,providers:[],sourcePackMounted:true,sourceRoster:[{providerId:'buddy',listed:1,disabled:0,invalidId:1,ignored:0,accepted:0,accountId:'PRIVATE_FIXTURE'}],catalogCoverage:[{providerId:'own_demo',catalogCount:1,sourceAccountCount:1,configuredAccountCount:1,routeCount:0,private:'PRIVATE_FIXTURE'}]})},ownedDirectory:{providers:()=>[{providerId:'own_buddy',family:'native-router-owned',loginVerified:true},{providerId:'external',family:'host',loginVerified:true}]}});
+ f.service.start({requestId:id,mode:'owned-autofree-audit',consent:true});const r=await done(f.service);
+ assert.deepEqual(r.autoFree.sourceRoster,[{providerId:'buddy',listed:1,disabled:0,invalidId:1,ignored:0,accepted:0}]);
+ assert.deepEqual(r.autoFree.catalogCoverage,[{providerId:'own_demo',catalogCount:1,sourceAccountCount:1,configuredAccountCount:1,routeCount:0,managementVisible:false},{providerId:'own_buddy',catalogCount:0,sourceAccountCount:0,configuredAccountCount:0,routeCount:0,managementVisible:true}]);assert.doesNotMatch(JSON.stringify(r),/PRIVATE_FIXTURE/);
 });
 test('owner audit preserves bounded channel issues and native progress without upstream text',async()=>{
  const f=fixture({adapter:{auditAutoFree:async()=>({state:'ready',catalogCount:2,routeCount:0,errors:1,providers:[],issues:[{providerId:'own_demo',code:'ACCOUNT_CATALOG_UNAVAILABLE',count:1,private:'PRIVATE_FIXTURE'},{providerId:'own_demo',code:'PRIVATE_FIXTURE',count:1}]})}});
