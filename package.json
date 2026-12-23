@@ -1,6 +1,6 @@
 {
   "name": "dsh-native-router",
-  "version": "1.0.0-rc.179", "private": false, "type": "module", "license": "MIT", "engines": {"node": ">=22.10.0"}, "keywords": ["deepseek-harness", "cordis", "model-routing", "autofree", "model-pool", "failover"], "description": "Native DSH provider reuse, independent login, dynamic free model pool, manual model chains, and agent failover", "main": "./src/index.mjs", "exports": {
+  "version": "1.0.0-rc.180", "private": false, "type": "module", "license": "MIT", "engines": {"node": ">=22.10.0"}, "keywords": ["deepseek-harness", "cordis", "model-routing", "autofree", "model-pool", "failover"], "description": "Native DSH provider reuse, independent login, dynamic free model pool, manual model chains, and agent failover", "main": "./src/index.mjs", "exports": {
     ".": "./src/index.mjs",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json",
@@ -88,9 +88,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.2 <5",
-    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.2 <0.3.0-0",
-    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.3 <0.3.0-0",
-    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.3 <0.3.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.3 <0.4.0-0",
+    "@deepseek-ai/dsh-client-connection": ">=0.2.2-rc.3 <0.4.0-0",
     "@deepseek-ai/schemastery": "^3.19.0"
   }
 }
